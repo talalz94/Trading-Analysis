@@ -128,6 +128,11 @@ reload. No early mark is judged on a candle whose higher-timeframe state is late
   line whose start sat far back: about 1,700 candles, at the chart's first candle. Every line
   Exness did draw started within about 270 candles. The limit is not documented; 250 stays inside
   what Exness has been seen to draw. Raise the setting to test where Exness stops drawing.
+- **Finding the real limit:** paste `exness/probe_lines.py` on a BTC 1m chart and take a screenshot;
+  then tick `Read 3,000 candles back while loading` and take another. Green rows are lines drawn
+  from that many candles back; blue rows the same lines drawn the other way round. The furthest row
+  that shows is how far a line can start; if the second screenshot shows more, reading further back
+  is the fix. Remove it afterwards.
 - **A line that starts before the chart's first candle** is drawn from that candle (or from 250
   candles back, whichever is later), on the line. Each timeframe arrives with ~1,000 of its own
   candles, so a 15m or 1h line can start days before the chart does. A line that ended before the

@@ -27,6 +27,64 @@
 
 ---
 
+## EARLY BREAKS OF 1h / 4h TRENDLINES ON 5m (2026-11-12) — the 4h one is a lead, not yet an edge
+
+The user, after USDJPY 4h (11 Nov 2026): by the time a 4h candle closes through a line, is it too
+late, and does a 5-minute close through the line work instead? `experiments/early_break_study.py`:
+the strict lines the email alerts draw (touch 0.3, wick 0.15, 3 touches), 9 markets, 2021-08 ..
+2026-11. `early` = the first 5m close beyond a live line (the "early break" alert); `late` = the
+line's own candle closing beyond it. One trade, fixed before the run: stop half an ATR back through
+the line, target 2R, at most 10 line candles, after each market's costs. The metronome is the same
+trade (direction, stop, target) entered at random times 1-30 days away.
+
+| line tf, signal | breaks | 1 ATR right way first (placebo) | R after costs | metronome | train R | forward R |
+|---|---|---|---|---|---|---|
+| 1h early | 681 | 0.546 (0.510) | +0.035 | -0.126 | -0.056 | +0.118 |
+| 1h late | 700 | 0.524 (0.513) | +0.024 | -0.060 | -0.046 | +0.087 |
+| **4h early** | **215** | **0.589 (0.524)** | **+0.194** | +0.052 | +0.068 | +0.315 |
+| 4h late | 206 | 0.546 (0.546) | +0.069 | +0.054 | -0.063 | +0.205 |
+
+- **Early beats late.** The 5m close comes a median 45 minutes (1h lines) / 3 hours (4h lines)
+  before the line's own candle closes, 0.20 / 0.29 ATR better. The late 4h signal is no better than
+  random timing.
+- **4h early is the best result here:** positive in 8 of 9 markets, ahead of its metronome in 7, in
+  5 of 6 years, still +0.106R with its best 10 trades removed. **But** t 1.9 on R and only 1.2
+  against the metronome; the train half is +0.068R, just +0.03 over random entries; about 40 trades
+  a year across all nine markets. A lead to track live (the alerts already send it), not an edge.
+- An old unfilled gap ahead of the break does not help (race 0.568 with one, 0.612 without).
+- USDJPY 10-11 Nov: the alerts never drew the user's yellow 4h line. Its third "touch" (4 Nov high)
+  sat 0.18 yen (0.5 ATR) under the line through the 24 Sep and 14 Oct highs; strict asks 0.3 ATR.
+  Had it been drawn, the 5m close above came Tue 10 Nov 16:40 UTC at 158.84 (3 h after the CPI),
+  the 4h close Wed 04:00 at 158.87, and the high was 159.94 on Wed 17:15: plenty of room left.
+
+## OLD FAIR VALUE GAPS AS MAGNETS (2026-11-12) — no pull, with or without a news catalyst
+
+The idea: a 4h / daily gap left unfilled for weeks gets filled in the end (USDJPY's 2 Sep 2026 gap,
+filled 11 Nov after a hot CPI), so hunt them. `experiments/fvg_magnet.py`: 9 markets, 2021-08 ..
+2026-11, gaps >= 0.5 ATR. When a gap has stayed unfilled (to its midpoint, the CE) for N days, put a
+MIRROR level the same distance away on the other side of price. With no pull, price reaches either
+first half the time; that race IS a 1:1 trade toward the gap. Gaps 0.3-3 daily ATRs away:
+
+| gap, unfilled for | gaps | P(gap first vs mirror) | drift placebo | R after costs (1:1) |
+|---|---|---|---|---|
+| 4h, 7 days | 1,006 | 0.498 | 0.444 | -0.010 |
+| 4h, 14 days | 558 | 0.481 | 0.406 | -0.044 |
+| daily, 7 days | 349 | 0.475 | 0.416 | -0.064 |
+| daily, 14 days | 201 | 0.467 | 0.387 | -0.073 |
+
+- **Gaps are reached first no more often than a made-up level on the other side**, at every age,
+  both timeframes, 1:2 / 1:1 / 2:1 targets, both halves; 1 of 9 markets is above 0.5 in both halves
+  on 4h (chance ~2). Within 20 days, a gap 1-2 daily ATRs away has its CE reached 60% of the time
+  and the mirror 62%.
+- **They do beat the drift placebo** (the same race at random nearby times: 0.39-0.44). Gaps sit
+  against the local trend, where any race loses; a gap only brings that back to a coin flip. Nothing
+  to trade.
+- **"Filled to a good extent once reached" is what any band does:** half-way within a day of
+  touching it 74% for 4h gaps and 78% for a same-size made-up band (daily: 56.5% vs 56.5%).
+- **A catalyst does not change it:** from 15 minutes after a US release (CPI, payrolls, the Fed ...),
+  the gap is reached first 0.487 of the time against 0.501 at the same clock time with no release;
+  0.489 when the first 15 minutes moved toward the gap, 0.476 when the surprise pointed at it.
+
 ## LEVEL BOUNCE ON 1-MINUTE CANDLES (2026-11-11) — the level gives worse entries than random timing
 
 The idea, from the user for an MT5 / Exness scalper: a resting LIMIT order on a level (swing low,
@@ -472,6 +530,7 @@ two to six percentage points — is the whole result. Nothing in the search clos
 | Squeeze release, EMA-gradient extremes | ✗ worse than random | Phase 2 |
 | WaveTrend cross, RSI divergence (confirmed *and* zero-lag), VWAP reversion | ✗ | Beat the null only by clawing back cost drag, still negative |
 | **Reversion to the New York open** (Nasdaq 100 1m, JJ Simon's "fair pricing theory") | ✗ no bias | Toward-the-open metronome -0.080R vs away +0.009R forward; his displacement/structure entries = the metronome; -0.08R a trade after NQ costs, negative every year 2022-26 |
+| **Old 4h / daily FVGs as magnets** (hunting unfilled gaps; with a US news catalyst; 9 markets 2021-26) | ✗ no pull | Reached first 0.47-0.50 of the time against a made-up level the same distance away on the other side; a release changes nothing (0.487 vs 0.501 without); once touched they fill no deeper than a same-size made-up band |
 | **Level bounce on 1m** (limit order AT a swing low / pullback / S/R / trendline / yesterday's low, tight stop, 3-10R, with or early in HH-HL structure; BTC, gold, Nasdaq, EURUSD, USDJPY) | ✗ worse than random timing | -0.04 to -0.14R a trade BEFORE costs on all 5 markets; random entries with the same stops/targets +0.02 to +0.15; exact swing points and yesterday's levels worse than a price 1.5 ATR away; a 0.15-ATR stop pays ~1.1R a trade in costs; every market's best train pick negative once its best 10 trades are removed |
 | **News blackout** (no new trade 30 min either side of USD critical news), trendline strategy | ✗ no effect | 11 of 1,194 trades touched; +0.023R/trade train, -0.007 forward, t 0.93 |
 | **Reversion to the pre-news price on 8:30 news days** (his "A+" setup) | ✗ | -0.091R a trade, -0.035R even before costs; news days no better than quiet days; his entries = the metronome |

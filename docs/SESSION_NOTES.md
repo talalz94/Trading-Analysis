@@ -3187,3 +3187,28 @@ instant").
   - The one direction with any support, if the user wants to go on: `reclaim` at S/R zones or
     role-reversal levels on gold / USDJPY, stops wide enough that costs are < 10% of R, far targets,
     forward-tested on an Exness DEMO through the MetaTrader5 package. Not built: asked for nothing live.
+- **12 Nov: three questions from two screenshots (BTC 1m on Exness, USDJPY 4h).**
+  - **The 15m line on 1m now shows but looks cut off.** It is drawn over its last 250 candles only
+    (116655a). `exness/probe_lines.py` finds Exness's real limit: one row of test lines per distance
+    (100 ... 2,500 candles back, and the chart's first candle), drawn forwards (green) and backwards
+    (blue), plus a second run that reads 3,000 candles back while loading (`deep`), in case the
+    limit is how far the indicator reads. Waits on the user's screenshot.
+  - **Was there an alert for the yellow USDJPY 4h line?** No: the strict fitter never drew it (its
+    third touch, the 4 Nov high, sat 0.18 yen = 0.5 ATR under the line through the 24 Sep and 14 Oct
+    highs). Had it been drawn: 5m close above Tue 10 Nov 16:40 UTC at 158.84, 4h close Wed 04:00 at
+    158.87; high 159.94 Wed 17:15. The catalyst: US CPI 10 Nov 13:30 UTC, 0.4% vs 0.3% (core 0.3% vs
+    0.2%); 11 Nov was a US bank holiday.
+  - **Early breaks** (`experiments/early_break_study.py`, results in docs/WHAT_WORKS.md): 4h line,
+    5m close: +0.194R a trade after costs, 215 breaks, 8/9 markets, but only +0.03 over random entries
+    in the train half (t 1.2 overall). Track live; do not size up.
+  - **Old FVGs as magnets** (`experiments/fvg_magnet.py`): no. Reached first 0.47-0.50 of the time
+    against a mirror level; a US release changes nothing; once touched they fill no deeper than a
+    made-up band. The study reproduces the user's gap exactly: 4h, born 2 Sep 20:00, 159.011-159.620,
+    touched 24 Sep 15:30, CE 11 Nov 13:15, full 11 Nov 14:25.
+  - Data: 5m for USDJPY, EURUSD, GBPUSD, EURJPY, GBPJPY, XAUUSD, WTI, BTC to 11 Nov 2026 (the cache);
+    Nasdaq 1m to Nov (data/nas100_1m). A daily candle starts 22:00 UTC outside BTC (no Sunday stub).
+  - Tests: tests/test_gap_research.py -- the fill and race kernels on hand-built candles; the study's
+    early breaks equal EarlyBreakDetector's on the 22 Oct fixture and on weeks of cached USDJPY (1h
+    and 4h); causal by truncation; no early break before its line is known (5 years). Mutants: 3 of
+    4 caught; "line known from its candle's OPEN" changes nothing on real data (a line is published
+    ~3.5 ATR from price, the swing that confirmed its last touch), so it is equivalent in practice.
