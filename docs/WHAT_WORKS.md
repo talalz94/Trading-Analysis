@@ -27,6 +27,44 @@
 
 ---
 
+## LEVEL BOUNCE ON 1-MINUTE CANDLES (2026-11-11) — the level gives worse entries than random timing
+
+The idea, from the user for an MT5 / Exness scalper: a resting LIMIT order on a level (swing low,
+role-reversal high, 50 / 61.8% pullback, S/R zone, trendline, yesterday's low), assuming the bounce,
+with a tight stop beyond it and a far target; optionally only WITH the structure (HH+HL) and only
+EARLY in it. `experiments/level_bounce.py` / notebook 24: BTC, Gold, Nasdaq 100, EURUSD, USDJPY on
+1m, Jul 2024 - Sep 2026, levels from 5m or 15m, Exness-like round-trip costs; 22,400 settings
+(7 levels x 5 structure filters x 4 stops x 4 targets x 4 managements x 2 timeframes x 5 markets),
+chosen on 2024Q3-2025Q2, judged on 2025Q3-2026Q3. Forward R per trade, every setting pooled:
+
+| | limit at the level | reclaim (through it, closed back) | break (no bounce) | random entry |
+|---|---|---|---|---|
+| before costs | **-0.04 to -0.14** on all 5 | +0.02 to +0.09 on all 5 | -0.03 to +0.11 | **+0.02 to +0.15** |
+| after costs | -0.37 to -1.02 | -0.06 to -0.41 | -0.12 to -0.61 | -0.13 to -0.79 |
+| after costs, trades costing > 10% of R skipped | -0.09 to -0.55 | **-0.03 to -0.11** | | -0.04 to -0.08 |
+
+- **The limit order is adversely selected.** It fills most when price goes THROUGH the level;
+  random entries on the same side with the same stop, target and management beat it on nearly
+  every market and level, in both halves.
+- **The obvious levels are the worst.** Exact swing lows/highs and yesterday's high/low do WORSE
+  than the same orders 1.5 ATR away on BTC, gold and Nasdaq (better in both halves in 0-10% of
+  settings): stops sit there and get run. S/R zones on gold and Nasdaq are the one level that beats
+  its fakes (+0.07-0.09R, 72% of settings in both halves) -- still not positive alone.
+- **Tight stops cannot pay on 1m:** at 0.15 ATR of the 5m/15m chart costs take ~1.1R a trade
+  (0.6R at 0.3, 0.3R at 0.6, 0.2R at 1.2). A 10R target wins 8.6-9.1%: the coin-flip rate, 1 in 11.
+  The 1-minute resolution is not the problem: counting every candle that touched both stop and
+  target as a win moves the result by under 0.01R.
+- **Structure (with / early) moves it by hundredths of an R**; early vs late swap places between
+  the halves on BTC and gold.
+- **Best on train -> forward:** Gold (5m swing low, late, stop 1.2 ATR, 10R) +0.44 -> +0.53R a trade,
+  USDJPY (15m 61.8%, early, 0.6 ATR, 10R, breakeven) +0.49 -> +0.31, BTC +0.40 -> +0.15; Nasdaq and
+  EURUSD fail forward. **Delete each pick's best 10 forward trades and all five are negative.** 338
+  of 22,400 settings were positive in both halves (80 if the halves were unrelated), nearly all with
+  stops >= 0.6 ATR and 5-10R targets: big targets in trending markets, which the random entry also
+  collects.
+
+---
+
 ## FAIR VALUE GAPS (2026-09-15) — no edge as a veto, at any setting tried
 
 An unmitigated fair value gap behind a trendline break does **not** tell you to skip the trade.
@@ -434,6 +472,7 @@ two to six percentage points — is the whole result. Nothing in the search clos
 | Squeeze release, EMA-gradient extremes | ✗ worse than random | Phase 2 |
 | WaveTrend cross, RSI divergence (confirmed *and* zero-lag), VWAP reversion | ✗ | Beat the null only by clawing back cost drag, still negative |
 | **Reversion to the New York open** (Nasdaq 100 1m, JJ Simon's "fair pricing theory") | ✗ no bias | Toward-the-open metronome -0.080R vs away +0.009R forward; his displacement/structure entries = the metronome; -0.08R a trade after NQ costs, negative every year 2022-26 |
+| **Level bounce on 1m** (limit order AT a swing low / pullback / S/R / trendline / yesterday's low, tight stop, 3-10R, with or early in HH-HL structure; BTC, gold, Nasdaq, EURUSD, USDJPY) | ✗ worse than random timing | -0.04 to -0.14R a trade BEFORE costs on all 5 markets; random entries with the same stops/targets +0.02 to +0.15; exact swing points and yesterday's levels worse than a price 1.5 ATR away; a 0.15-ATR stop pays ~1.1R a trade in costs; every market's best train pick negative once its best 10 trades are removed |
 | **News blackout** (no new trade 30 min either side of USD critical news), trendline strategy | ✗ no effect | 11 of 1,194 trades touched; +0.023R/trade train, -0.007 forward, t 0.93 |
 | **Reversion to the pre-news price on 8:30 news days** (his "A+" setup) | ✗ | -0.091R a trade, -0.035R even before costs; news days no better than quiet days; his entries = the metronome |
 | **Free headline feeds as the reason behind sharp moves** (FinancialJuice RSS + Telegram, Walter Bloomberg, investingLive, four Google News searches, Fed, State Dept, White House; 8.5 days, 22-30 Oct 2026) | ✗ no source beats chance | 52 sharp Gold / USDJPY / BTC moves vs the same keyword matching on random moments (same day; 1-3 h away): best investingLive 46% vs 40%, Walter 33% vs 26-29% (p 0.07), FinancialJuice 65% vs 64-65%, Google News 92-98% vs 89-99%. As a SPEED source FinancialJuice RSS is first on 93% of 1,372 shared stories and reaches us in ~43 s |

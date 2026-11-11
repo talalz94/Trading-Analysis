@@ -3165,3 +3165,25 @@ instant").
     without the cut fails it.
   - NOT YET CONFIRMED on Exness. If it still fails: a probe drawing lines from 50..1,500 candles
     back would show Exness's actual limit.
+- **11 Nov: notebook 24, level bounce on 1m (the user's MT5 / Exness scalping idea).** Verdict in
+  docs/WHAT_WORKS.md ("LEVEL BOUNCE ON 1-MINUTE CANDLES").
+  - Rules in `experiments/level_bounce.py`: a limit order AT the level once a 1m candle has been
+    `AWAY_ATR` clear of it, stop `stop_k` x ATR(5m/15m) beyond the level, target RR x risk; fixed /
+    breakeven at +1R / trail 1R behind / closed after 30 min; one trade per approach; one position
+    at a time. The fill candle: the stop counts if its low reached it (certain), the target only if
+    it CLOSED beyond (its high may predate the fill). Later candles touching both = stop
+    (`optimistic` is the other run; it moved results < 0.01R).
+  - Nulls: the same orders at fake levels +-1.5 ATR, and a metronome (market order every 30 min,
+    same side, stop, target, management). Outside the box: `reclaim`, `break`, and a cost cap
+    (skip a trade whose cost is > 10% of its risk).
+  - Data: Dukascopy 1m for gold, EURUSD and USDJPY downloaded by `experiments/dukascopy_1m.py` into
+    data/xauusd_1m, data/eurusd_1m, data/usdjpy_1m (~7 s a month); Nasdaq from data/nas100_1m; BTC
+    from the cache. The grid: ~25 min (numba, parallel over settings), saved to
+    experiments/results/level_bounce/grid.parquet.
+  - Tests: tests/test_level_bounce.py (fills, stops, targets, management, the cap on hand-built
+    candles; every level causal by truncation on real gold; the parallel grid equals one setting at a
+    time) -- 6 mutants (a lookahead, a wrong fill, a wrong tie, no arming, no breakeven, yesterday =
+    today) all caught.
+  - The one direction with any support, if the user wants to go on: `reclaim` at S/R zones or
+    role-reversal levels on gold / USDJPY, stops wide enough that costs are < 10% of R, far targets,
+    forward-tested on an Exness DEMO through the MetaTrader5 package. Not built: asked for nothing live.

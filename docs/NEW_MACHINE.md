@@ -48,6 +48,10 @@ research branch.
 - **Market candles** download by themselves the first time a notebook or `get_ohlcv(...)` asks for
   them, and are kept in `data/` after that. True spot gold back to 2005:
   `python scripts/fetch_gold_dukascopy.py` (slow, resumable).
+- **Notebook 24's 1-minute folders** (gold, EURUSD, USDJPY; ~7 s a month each):
+  `python -m experiments.dukascopy_1m XAU/USD data/xauusd_1m 2024-07 2026-10`, and the same with
+  `EUR/USD data/eurusd_1m` and `USD/JPY data/usdjpy_1m`. Nasdaq's is `data/nas100_1m`
+  (`experiments/nq_open_reversion.py`, `download()`).
 - **The economic calendar** (docs/NEWS.md, "Getting it running"). The last command needs the
   FRED key from step 4:
   ```bash
@@ -91,7 +95,8 @@ explains why that matters).
 environment, with no `data/` and no `.env`: **1,330 pass, 27 skip, nothing fails.**
 - 9 skips happen on every computer: the Exness gap rows, which run in their own test file.
 - 18 skips say why: 16 need the cached BTC candles, and 2 need the imported calendar.
-- Once `data/` is copied over: 1,348 pass and 9 skip, as on the old computer.
+- Once `data/` is copied over: 1,393 pass and 9 skip, as on the old computer (11 Nov 2026,
+  with notebook 24's 1-minute folders; the count grows as tests are added).
 
 That run also caught the one package `requirements.txt` was missing (`anywidget`, which the live
 charts need), so a test failing here means a real problem to report, not noise.
