@@ -61,7 +61,7 @@ def runs():
     for name, secs in CASES:
         bars = rt.read_bars(DATA / name)
         out[name] = (bars, secs, rt.run(mod, bars, bar_secs=secs, max_kept=10_000,
-                                        marks_kept=10_000))
+                                        marks_kept=10_000, back=10**9))
     yield out
     mp.undo()
 
@@ -272,9 +272,11 @@ def test_the_chart_running_before_its_timeframes_draws_the_same(monkeypatch, sea
     # the clean run's; only a live line's tip can sit a candle further on
     bars = rt.read_bars(DATA / "usdjpy_5m_2026-10-22.csv")[:3000]
     mod = rt.load(MTF, monkeypatch)
-    plain = rt.run(mod, bars, bar_secs=300, max_kept=10_000, marks_kept=10_000)
+    # back=10**9: where a long line is cut (`back` candles before the candle that placed it)
+    # rightly follows the candle its state was taken on, which is this test's subject
+    plain = rt.run(mod, bars, bar_secs=300, max_kept=10_000, marks_kept=10_000, back=10**9)
     ctx = rt.run(mod, bars, bar_secs=300, max_kept=10_000, marks_kept=10_000, realtime_last=400,
-                 seam=seam, main_first=True)
+                 seam=seam, main_first=True, back=10**9)
 
     def drawn(c):
         old = sorted(zip(map(repr, map(rt.plain, c._old.get())), c._old_slot.get(),
@@ -294,9 +296,9 @@ def test_a_break_candle_loaded_half_way_is_not_taken_unfinished(monkeypatch, k0,
     # close is not the chart's close at that instant, so it waits a chart candle for the final one
     bars = rt.read_bars(DATA / "usdjpy_5m_2026-10-22.csv")[:k0 + 60]
     mod = rt.load(MTF, monkeypatch)
-    plain = rt.run(mod, bars, bar_secs=300, max_kept=10_000, marks_kept=10_000)
+    plain = rt.run(mod, bars, bar_secs=300, max_kept=10_000, marks_kept=10_000, back=10**9)
     ctx = rt.run(mod, bars, bar_secs=300, max_kept=10_000, marks_kept=10_000, realtime_last=60,
-                 seam="redo", main_first=True)
+                 seam="redo", main_first=True, back=10**9)
     assert 1 in plain._old_broke.get()
     assert list(zip(ctx._old_slot.get(), ctx._old_broke.get())) == \
         list(zip(plain._old_slot.get(), plain._old_broke.get()))
@@ -323,7 +325,7 @@ def test_a_line_starting_before_the_charts_first_candle_is_drawn_from_it(monkeyp
                 seen.append((seg.point_a.time, seg.point_a.price,
                              c._g_slope.get()[k] * x0 + c._g_icpt.get()[k]))
     ctx = rt.run(rt.load(MTF, monkeypatch), chart, bar_secs=300, frames=frames, max_kept=10_000,
-                 spy=spy)
+                 back=10**9, spy=spy)
     segs = list(ctx._old.get()) + [ctx._seg.get()[k] for k in range(10) if ctx._cur.get()[k] >= 0]
     assert segs and all(sg.point_a.time >= t0 and sg.point_b.time >= sg.point_a.time
                         for sg in segs)
@@ -428,3 +430,46 @@ def test_a_slot_at_or_below_the_chart_is_parked_on_daily_candles(monkeypatch, ch
     ctx = rt.run(mod, _walk(chart_m), bar_secs=chart_m * 60)
     assert [r.minutes for r in ctx._requests] == want
     assert sum(r.minutes == chart_m for r in ctx._requests) == (5 if chart_m >= 1440 else 1)
+
+
+# ── no line drawn from further back than `back` candles (11 Nov 2026) ─────────────────────────
+# The one line Exness did not draw -- a live 15m line on BTC 1m, its tag showing -- was the one
+# whose start sat ~1,700 candles back (drawn from the chart's first candle); every line it drew
+# started within ~270. So a line starts at most `back` candles before the candle that placed it,
+# and where it is cut it starts ON the line: at the price that candle's close was judged against.
+@pytest.mark.parametrize("back", [60, 250])
+def test_a_line_is_drawn_from_at_most_back_candles_ago_on_the_line(monkeypatch, back):
+    bars = rt.read_bars(DATA / "usdjpy_5m_2026-10-22.csv")
+    secs, reach = 300, 20
+    opens = _secs(bars)
+    idx = {t: i for i, t in enumerate(opens)}
+    frames = {m: _frame(bars, m, 5) for m in (15, 60, 240)}
+    ns = {0: (opens, 5), 2: (_secs(frames[15]), 15), 3: (_secs(frames[60]), 60),
+          4: (_secs(frames[240]), 240)}
+
+    def on_line(c, k, seg):
+        fo, m = ns[k // 2]
+        x = _tf_x((fo * 1e9).astype(np.int64), m * 60 * 10**9,
+                  np.array([int((seg.point_a.time + secs) * 1e9)], dtype=np.int64))[0]
+        return seg.point_a.price == pytest.approx(c._g_slope.get()[k] * x + c._g_icpt.get()[k],
+                                                  abs=1e-9)
+
+    seen, cut, off = [], [], []
+
+    def spy(c):
+        now = idx.get(c.time[0])
+        for k in (0, 1, 4, 5, 6, 7, 8, 9):
+            if c._cur.get()[k] >= 0 and c._seg_on.get()[k]:
+                seg = c._seg.get()[k]
+                seen.append(now - idx[seg.point_a.time])
+                start = c._g_tstart.get()[k] + ns[k // 2][1] * 60 - secs
+                if seg.point_a.time > start:
+                    cut.append(k)
+                    if not on_line(c, k, seg):
+                        off.append((c.time[0], k))
+    ctx = rt.run(rt.load(MTF, monkeypatch), bars, bar_secs=secs, frames=frames, max_kept=10_000,
+                 back=back, spy=spy)
+    assert seen and max(seen) <= back + reach                  # placed at most reach candles ago
+    assert len(set(cut)) >= 4 and not off                       # cut often, always on the line
+    for o in ctx._old.get():                                     # ended lines: start before end
+        assert o.point_a.time <= o.point_b.time

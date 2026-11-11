@@ -1324,7 +1324,11 @@ exness/trendlines_mtf.py          # chart TF + 5m/15m/1h/4h trendlines on one ch
                                   #   higher TF's live line -- the widths Exness has DRAWN: a 15m line 3
                                   #   wide never showed on a 1m chart while its tag did (11 Nov 2026; every
                                   #   1-wide line matched the stand-in). test_exness_indie_rules holds every
-                                  #   file to widths 1-2. Tags `1h R`
+                                  #   file to widths 1-2. Tags `1h R`. Width 2 did NOT bring the 15m line
+                                  #   back: it was the one line starting far back (~1,700 candles, at
+                                  #   the chart's first); every drawn one started within ~270. So a line
+                                  #   is drawn from at most `back` (250) candles ago, ON the line
+                                  #   (_remember_x keeps each timeframe's coordinate per chart candle)
                                   #   1 Nov 2026, "Execution timed out" on ETHUSD 1m: Lines._once copied
                                   #   its state before EVERY candle (an item-by-item loop since list()
                                   #   went) -- now only before the LAST one (is_last_bar; _k_t says which

@@ -3152,3 +3152,16 @@ instant").
     rules test now refuses any other width. The 1 Nov fix (draw from the chart's first candle)
     was likely the wrong cause.
   - NOT YET CONFIRMED on Exness: the user re-pastes trendlines_mtf.py.
+- **Exness, 11 Nov (later): "Still cant see the 15m line on the 1m chart" after the width fix.**
+  - So width was not it. The one remaining difference: the missing line was the only one whose
+    start sat far back from the candle drawing it (~1,700 candles: the chart's first candle, where
+    the 1 Nov fix put it). Every line Exness drew started within ~270 candles.
+  - Fix: a line is drawn from at most `back` candles ago (setting `Lines drawn back at most`,
+    250), starting ON the line. `_remember_x` keeps each timeframe's line coordinate for the last
+    `back` chart candles, so the cut start is exact, weekends included. A line that ended before
+    the candle it would be drawn from is not drawn.
+  - Tests: the exact-geometry tests run with back=10**9; a new test (back 60 and 250) checks every
+    live line at every candle starts within back+reach candles and on the line. The mutant
+    without the cut fails it.
+  - NOT YET CONFIRMED on Exness. If it still fails: a probe drawing lines from 50..1,500 candles
+    back would show Exness's actual limit.

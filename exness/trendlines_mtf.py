@@ -718,13 +718,14 @@ class Lines(SecContext):
 @param.int('max_kept', default=30, min=1, max=500, title='Old lines kept (each timeframe)')
 @param.int('marks_kept', default=60, min=1, max=500, title='Early marks kept')
 @param.int('reach', default=20, min=2, max=500, title='Live lines reach ahead (candles)')
+@param.int('back', default=250, min=50, max=2000, title='Lines drawn back at most (candles)')
 @param.color('res_color', default=color.RED, title='Resistance colour')
 @param.color('sup_color', default=color.GREEN, title='Support colour')
 @param.color('old_color', default=rgba(128, 128, 128, 1.0), title='Dropped line colour')
 class Main(MainContext):
     def __init__(self, preset, swing_size, min_touches, touch_tol, wick_tol, max_distance, hold,
                  span, prefer_newer, show_chart, show_5m, show_15m, show_1h, show_4h, early,
-                 keep_old, max_kept, marks_kept, reach, res_color, sup_color, old_color):
+                 keep_old, max_kept, marks_kept, reach, back, res_color, sup_color, old_color):
         self._chart_m = self.time_frame.to_minutes()
         self._secs = float(self._chart_m) * 60.0
         self._mins = [self._chart_m, 5, 15, 60, 240]    # slot 0 = the chart's own timeframe
@@ -769,6 +770,16 @@ class Main(MainContext):
         # coordinate there -- a line starting earlier is drawn from it
         self._t0s = self.new_var([nan, nan, nan, nan, nan])
         self._x0 = self.new_var([nan, nan, nan, nan, nan])
+        # the last `back` chart candles: each one's open time, and per timeframe the line
+        # coordinate at its close (5 per candle; NaN before that timeframe's first state). A line
+        # is drawn from at most `back` candles ago: on 11 Nov 2026 the one line Exness did not
+        # draw (a live 15m line on 1m) was the one whose start sat ~1,700 candles back, while
+        # every line it drew started within ~270
+        self._back = back
+        rt0: list[float] = []
+        rx0: list[float] = []
+        self._rt = self.new_var(rt0)
+        self._rx = self.new_var(rx0)
         # per line slot k = timeframe * 2 + side: the line drawn there and its geometry
         self._cur = self.new_var([-1, -1, -1, -1, -1, -1, -1, -1, -1, -1])
         self._g_start = self.new_var([0, 0, 0, 0, 0, 0, 0, 0, 0, 0])
@@ -776,6 +787,7 @@ class Main(MainContext):
         self._g_slope = self.new_var([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
         self._g_icpt = self.new_var([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
         self._g_seen = self.new_var([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])
+        self._g_ta = self.new_var([0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0])   # drawn from
         self._done = self.new_var([False, False, False, False, False, False, False, False, False, False])
         segs: list[LineSegment] = []
         tags: list[LabelAbs] = []
@@ -905,7 +917,28 @@ class Main(MainContext):
                         if self._early and s > 0 and not self._done.get()[k]:
                             self._check_early(s, side, t, close_t, a)
         self._prev_t.set(t)
+        self._remember_x(t, close_t)
         self._sync()
+
+    def _remember_x(self, t: float, close_t: float) -> None:
+        """This candle in the last-`back` memory: its open time, each timeframe's coordinate."""
+        rt = self._rt.get()
+        rx = self._rx.get()
+        n = len(rt)
+        if n > 0 and rt[n - 1] == t:                    # the same candle again: drop the old
+            rt.pop(n - 1)
+            for s in range(5):
+                rx.pop(len(rx) - 1)
+        rt.append(t)
+        for s in range(5):
+            x = nan
+            if self._on[s] and not isnan(self._ltj.get()[s]):
+                x = self._x(s, close_t)
+            rx.append(x)
+        if len(rt) > self._back:
+            rt.pop(0)
+            for s in range(5):
+                rx.pop(0)
 
     def _chart_atr(self) -> float:
         h = self.high[0]
@@ -1019,6 +1052,18 @@ class Main(MainContext):
             # drawn from that candle (1 Nov 2026: a 15m line's tag showed and the line did not)
             ta = t0
             xa = self._x0.get()[s]
+        rt = self._rt.get()
+        if len(rt) > 0 and ta < rt[0]:
+            # and from no further back than `back` candles: the earliest remembered candle
+            # this timeframe has a coordinate for
+            rx = self._rx.get()
+            q = 0
+            while q < len(rt) and isnan(rx[q * 5 + s]):
+                q += 1
+            if q < len(rt) and ta < rt[q]:
+                ta = rt[q]
+                xa = rx[q * 5 + s]
+        self._g_ta.get()[k] = ta
         seg.point_a = AbsolutePosition(ta, self._y(k, xa))
         now = self.time[0]
         x = self._x(s, now + self._secs)
@@ -1057,7 +1102,8 @@ class Main(MainContext):
         seg = self._seg.get()[k]
         tb = te + m - self._secs
         t0 = self._t0s.get()[s]
-        if not isnan(t0) and tb < t0:                  # it ended before the chart's first candle
+        # it ended before the chart's first candle, or before the candle it is drawn from
+        if (not isnan(t0) and tb < t0) or tb < self._g_ta.get()[k]:
             if self._seg_drawn.get()[k]:
                 self._trash.get().append(seg)
             self._seg_on.get()[k] = False
