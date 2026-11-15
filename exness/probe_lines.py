@@ -6,9 +6,11 @@
 # ~270. That keeps a long 15m line short on a 1m chart. This finds the real limit, so long lines
 # can be drawn whole.
 #
-# Put it on an OPEN market (BTC): it draws on the live candle's ticks. Remove it after the
-# screenshot. On the live candle it draws one row per distance (100 ... 2,500 candles back, and the first
-# candle on the chart), each row three ways:
+# Put it on an OPEN market (BTC 1m) and wait for the next candle to CLOSE (under a minute): the
+# rows are drawn then and STAY, moved along at each close. (The first version drew on every price
+# update; Exness wipes those drawings at the next update, so they only flashed.) Remove it after
+# the screenshot. One row per distance (100 ... 2,500 candles back, and the first candle on the
+# chart), each row three ways:
 #   GREEN  a line FROM that far back TO 10 candles ahead (how Trendlines MTF draws)
 #   BLUE   the same line drawn the other way round, from ahead back to there (just below it)
 #   a tag at the far end ("1000") and one at the near end ("1000 back")
@@ -38,21 +40,34 @@ class Main(MainContext):
         self._highs = self.new_var(h0)             # a live read deeper than any while loading
         self._lows = self.new_var(l0)              # fails on Exness)
         self._seen = self.new_var(nan)
+        segs: list[LineSegment] = []                # made once, moved at every close (as the
+        tags: list[LabelAbs] = []                   # real indicators do): nothing piles up
+        for r in range(len(self._backs)):
+            segs.append(LineSegment(AbsolutePosition(0.0, 0.0), AbsolutePosition(0.0, 0.0),
+                                    color=color.GREEN, line_style=line_style.SOLID, line_width=2))
+            segs.append(LineSegment(AbsolutePosition(0.0, 0.0), AbsolutePosition(0.0, 0.0),
+                                    color=color.BLUE, line_style=line_style.SOLID, line_width=2))
+            tags.append(LabelAbs('', AbsolutePosition(0.0, 0.0), bg_color=rgba(0, 0, 0, 0.6),
+                                 text_color=rgba(255, 255, 255, 1.0), font_size=10))
+            tags.append(LabelAbs('', AbsolutePosition(0.0, 0.0), bg_color=rgba(0, 0, 0, 0.6),
+                                 text_color=rgba(255, 255, 255, 1.0), font_size=10))
+        self._segs = self.new_var(segs)
+        self._tags = self.new_var(tags)
 
     def calc(self):
         if self._deep:
             self._seen.set(self.time[3000])          # makes the series keep 3,000 candles
-        if self.is_closed_bar:
-            self._times.get().append(self.time[0])
-            self._highs.get().append(self.high[0])
-            self._lows.get().append(self.low[0])
-            if len(self._times.get()) > 3000:
-                self._times.get().pop(0)
-                self._highs.get().pop(0)
-                self._lows.get().pop(0)
-        if self.is_closed_bar or not self.is_last_bar:
-            return                                   # drawn on each tick of the live candle;
-                                                     # Exness clears a tick's drawings at the next
+        if not self.is_closed_bar:
+            return
+        self._times.get().append(self.time[0])
+        self._highs.get().append(self.high[0])
+        self._lows.get().append(self.low[0])
+        if len(self._times.get()) > 3000:
+            self._times.get().pop(0)
+            self._highs.get().pop(0)
+            self._lows.get().pop(0)
+        if not self.is_last_bar:
+            return                                   # drawn when the live candle CLOSES
         times = self._times.get()
         n = len(times)
         if n < 2:
@@ -77,16 +92,18 @@ class Main(MainContext):
             if i >= 0:
                 t = times[i]
                 y = lo + step * float(r + 1)
-                g = LineSegment(AbsolutePosition(t, y), AbsolutePosition(ahead, y),
-                                color=color.GREEN, line_style=line_style.SOLID, line_width=2)
-                b = LineSegment(AbsolutePosition(ahead, y - step * 0.3),
-                                AbsolutePosition(t, y - step * 0.3),
-                                color=color.BLUE, line_style=line_style.SOLID, line_width=2)
-                far = LabelAbs(word, AbsolutePosition(t, y), bg_color=rgba(0, 0, 0, 0.6),
-                               text_color=rgba(255, 255, 255, 1.0), font_size=10)
-                near = LabelAbs(word + ' back', AbsolutePosition(ahead, y),
-                                bg_color=rgba(0, 0, 0, 0.6), text_color=rgba(255, 255, 255, 1.0),
-                                font_size=10)
+                g = self._segs.get()[2 * r]
+                g.point_a = AbsolutePosition(t, y)
+                g.point_b = AbsolutePosition(ahead, y)
+                b = self._segs.get()[2 * r + 1]
+                b.point_a = AbsolutePosition(ahead, y - step * 0.3)
+                b.point_b = AbsolutePosition(t, y - step * 0.3)
+                far = self._tags.get()[2 * r]
+                far.text = word
+                far.position = AbsolutePosition(t, y)
+                near = self._tags.get()[2 * r + 1]
+                near.text = word + ' back'
+                near.position = AbsolutePosition(ahead, y)
                 self.chart.draw(g)
                 self.chart.draw(b)
                 self.chart.draw(far)
