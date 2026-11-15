@@ -1318,7 +1318,9 @@ exness/probe_lines.py             # (2026-11-12) how far back can Exness draw a 
                                   #   of test lines 100..2,500 candles back and from the first candle, drawn
                                   #   forwards (green) and backwards (blue), tags at both ends; `deep` reads
                                   #   3,000 candles back while loading, in case the limit is the series length.
-                                  #   Decides whether trendlines_mtf's 250-candle cut can go
+                                  #   ANSWERED 15 Nov 2026 (BTC 1m): 100-750 drawn, 1,000 / 1,500 / first
+                                  #   not, green and blue alike, deep read no help. Draws at each candle
+                                  #   CLOSE (the first version drew per tick: Exness wiped them, flashing)
 exness/probe_timeframes.py        # PASTE FIRST: reports whether Exness lets an indicator read other
                                   #   timeframes (calc_on with a CLASS SecContext, Var, param_ref, 16
                                   #   returned values, LabelAbs/LabelRel -- every construct the three
@@ -1361,8 +1363,10 @@ exness/trendlines_mtf.py          # chart TF + 5m/15m/1h/4h trendlines on one ch
                                   #   file to widths 1-2. Tags `1h R`. Width 2 did NOT bring the 15m line
                                   #   back: it was the one line starting far back (~1,700 candles, at
                                   #   the chart's first); every drawn one started within ~270. So a line
-                                  #   is drawn from at most `back` (250) candles ago, ON the line
-                                  #   (_remember_x keeps each timeframe's coordinate per chart candle)
+                                  #   is drawn from at most `back` candles ago, ON the line
+                                  #   (_remember_x keeps each timeframe's coordinate per chart candle).
+                                  #   probe_lines.py on BTC 1m (15 Nov 2026): drawn from 750 back, NOT
+                                  #   from 1,000+, either direction, deep read or not -> back = 750
                                   #   1 Nov 2026, "Execution timed out" on ETHUSD 1m: Lines._once copied
                                   #   its state before EVERY candle (an item-by-item loop since list()
                                   #   went) -- now only before the LAST one (is_last_bar; _k_t says which

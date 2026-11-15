@@ -718,7 +718,7 @@ class Lines(SecContext):
 @param.int('max_kept', default=30, min=1, max=500, title='Old lines kept (each timeframe)')
 @param.int('marks_kept', default=60, min=1, max=500, title='Early marks kept')
 @param.int('reach', default=20, min=2, max=500, title='Live lines reach ahead (candles)')
-@param.int('back', default=250, min=50, max=2000, title='Lines drawn back at most (candles)')
+@param.int('back', default=750, min=50, max=1000, title='Lines drawn back at most (candles)')
 @param.color('res_color', default=color.RED, title='Resistance colour')
 @param.color('sup_color', default=color.GREEN, title='Support colour')
 @param.color('old_color', default=rgba(128, 128, 128, 1.0), title='Dropped line colour')
@@ -773,8 +773,10 @@ class Main(MainContext):
         # the last `back` chart candles: each one's open time, and per timeframe the line
         # coordinate at its close (5 per candle; NaN before that timeframe's first state). A line
         # is drawn from at most `back` candles ago: on 11 Nov 2026 the one line Exness did not
-        # draw (a live 15m line on 1m) was the one whose start sat ~1,700 candles back, while
-        # every line it drew started within ~270
+        # draw (a live 15m line on 1m) was the one whose start sat ~1,700 candles back. The line
+        # probe (exness/probe_lines.py, BTC 1m, 15 Nov 2026): lines from 750 candles back are
+        # drawn, from 1,000 and further they are not -- drawn either way round, and reading
+        # 3,000 candles back while loading changes nothing. 750 is the furthest proven
         self._back = back
         rt0: list[float] = []
         rx0: list[float] = []

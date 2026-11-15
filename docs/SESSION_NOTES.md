@@ -3212,3 +3212,10 @@ instant").
     and 4h); causal by truncation; no early break before its line is known (5 years). Mutants: 3 of
     4 caught; "line known from its candle's OPEN" changes nothing on real data (a line is published
     ~3.5 ATR from price, the swing that confirmed its last touch), so it is equivalent in practice.
+- **15 Nov: the line probe answered.** BTC 1m, two screenshots (deep read off / on): rows starting
+  100, 200, 300, 400, 500 and 750 candles back drawn in full, green and blue; rows from 1,000, 1,500
+  and the first candle not drawn at all (only their near-end tags), either way round; the deep read
+  changed nothing. So Exness drops a line whose start is somewhere between 750 and 1,000 candles
+  before the candle drawing it. trendlines_mtf `back` 250 -> 750 (max 1,000): a 15m line on 1m now
+  runs 12.5 hours back. The first probe drew on every live update and only flashed (Exness wipes a
+  live update's drawings at the next); it now draws at each close (cc9b772).

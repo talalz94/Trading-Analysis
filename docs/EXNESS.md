@@ -122,12 +122,14 @@ reload. No early mark is judged on a candle whose higher-timeframe state is late
   lines are 1, every higher timeframe's live line is 2, and a tag at its tip names it (`1h R`,
   `4h S`). 1 and 2 are the widths Exness has drawn. Until 11 Nov 2026 the width named the
   timeframe (15m 3, 1h 4, 4h 5). Making it 2 did not bring the missing 15m line back (below).
-- **A line is drawn from at most `Lines drawn back at most` candles ago (250).** A longer line is
-  drawn over its last 250 candles, starting ON the line. On 11 Nov 2026, on a 1m BTC chart, the
-  15m line's tag showed and its line never did, at width 3 and again at width 2. It was the only
-  line whose start sat far back: about 1,700 candles, at the chart's first candle. Every line
-  Exness did draw started within about 270 candles. The limit is not documented; 250 stays inside
-  what Exness has been seen to draw. Raise the setting to test where Exness stops drawing.
+- **A line is drawn from at most `Lines drawn back at most` candles ago (750).** A longer line is
+  drawn over its last 750 candles (12.5 hours on 1m), starting ON the line. On 11 Nov 2026, on a 1m
+  BTC chart, the 15m line's tag showed and its line never did, at width 3 and again at width 2: it
+  was the only line whose start sat far back, about 1,700 candles. The line probe settled it on
+  15 Nov 2026 (BTC 1m): lines starting 100-750 candles back are drawn, lines starting 1,000, 1,500
+  and at the first candle are not -- whichever way round they are drawn, and reading 3,000 candles
+  back while loading changes nothing. The limit is not documented; 750 is the furthest proven, and
+  the setting stops at 1,000, where lines vanish.
 - **Finding the real limit:** paste `exness/probe_lines.py` on a BTC 1m chart, wait for the next
   candle to close (the rows are drawn then and stay; the first version drew on every price update
   and Exness wiped them at the next one, so they only flashed), and take a screenshot; then tick
@@ -135,7 +137,7 @@ reload. No early mark is judged on a candle whose higher-timeframe state is late
   from that many candles back; blue rows the same lines drawn the other way round. The furthest row
   that shows is how far a line can start; if the second screenshot shows more, reading further back
   is the fix. Remove it afterwards.
-- **A line that starts before the chart's first candle** is drawn from that candle (or from 250
+- **A line that starts before the chart's first candle** is drawn from that candle (or from 750
   candles back, whichever is later), on the line. Each timeframe arrives with ~1,000 of its own
   candles, so a 15m or 1h line can start days before the chart does. A line that ended before the
   candle it would be drawn from is not drawn at all.
