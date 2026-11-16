@@ -41,9 +41,11 @@ STRICT = dict(min_touches=3, atr_mult=3.5, fit="strict", line_tol_atr=0.3, wick_
 PLACEBOS = 3
 
 
-def events_for(name: str, m5: pd.DataFrame, tfn: str, minutes: int) -> pd.DataFrame:
-    """Every strict line's early break (first 5m close beyond it while live) and late break (its
-    own candle's close beyond it), with the line's ATR and level there."""
+def events_for(name: str, m5: pd.DataFrame, tfn: str, minutes: int,
+               base_min: int = 5) -> pd.DataFrame:
+    """Every strict line's early break (first close of the BASE candles -- 5m, or 1m with
+    base_min=1 -- beyond it while live) and late break (its own candle's close beyond it), with
+    the line's ATR and level there."""
     from quant.alerts.detectors import _tf_x
     from quant.indicators import add_trendlines, trendline_table
     from quant.indicators.volatility import atr
@@ -54,7 +56,7 @@ def events_for(name: str, m5: pd.DataFrame, tfn: str, minutes: int) -> pd.DataFr
     opens = F["open_time"].astype("int64").to_numpy()
     M = minutes * 60 * 10**9
     t5 = m5["open_time"].astype("int64").to_numpy()
-    t_close = t5 + 5 * 60 * 10**9
+    t_close = t5 + base_min * 60 * 10**9
     c = m5["close"].to_numpy(float)
     rows = []
     for r in lines.itertuples():

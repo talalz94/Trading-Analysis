@@ -3219,3 +3219,26 @@ instant").
   before the candle drawing it. trendlines_mtf `back` 250 -> 750 (max 1,000): a 15m line on 1m now
   runs 12.5 hours back. The first probe drew on every live update and only flashed (Exness wipes a
   live update's drawings at the next); it now draws at each close (cc9b772).
+- **16 Nov: notebook 25, the break then the stop run** (the user: on 1m a 5m line breaks; enter only
+  if price comes back to the stop the breakout trade would have had, new stop from there). Verdict
+  in docs/WHAT_WORKS.md ("BREAK, THEN THE STOP RUN").
+  - `experiments/break_retest.py`: the breaks are the alerts' early breaks on 1m closes
+    (`early_break_study.events_for(..., base_min=1)`), strict 5m/15m/1h/4h lines, 5 markets, Jul
+    2024 - Oct 2026, 2,949 breaks. s0 = break candle's extreme / line -0.25 / -0.75 ATR; the order
+    waits 6 line candles, cancelled at 2 x R0 the other way; retest (the rule) / reclaim / fade /
+    immediate; f 0.5/1/2, 1-3R, 24 filter combinations. ~2 min with `--reuse` (the breaks are
+    saved; fitting the lines is the slow part, ~10 min).
+  - THE FILL CANDLE decides a lot for 1m limit and stop orders: the first run counted "only what is
+    certain", which flatters stop orders (fade) and is harsh on limits (retest). Now four rules,
+    each run: 3 = MT5's "1 minute OHLC" path (green O-L-H-C, red O-H-L-C), the headline; 0 certain
+    only; 1 / 2 every unclear minute the trade's way / against it. The rule only changes the
+    retest by +0.2R in the best case (still not profitable) and the fade by -0.4R in the worst.
+  - THE LUCK BASELINE needs placebo copies AS BIG AS THE REAL SET: three copies pooled have 3x the
+    trades, so more settings pass MIN_TRADES and fewer look lucky. Each copy is its own `kind`
+    (placebo0..2); summary() adds their pool as `placebo`.
+  - Tests: tests/test_break_retest.py on hand-built candles (fills, the four fill rules, cancel,
+    wait, reclaim, cap, one trade at a time, gaps, the hold, the mirror, causal trend filter,
+    placebos) -- 14 mutants, all caught.
+  - The one lead: the breakout trade itself on 1h lines, at the first 1m close, stop 0.75 ATR(1h)
+    beyond the line, 3R: +0.21R after costs, 195 trades, t 1.55, 2026 flat, gone without its best
+    10-20 trades. Consistent with the early-break study's 4h lead; nothing to trade yet.

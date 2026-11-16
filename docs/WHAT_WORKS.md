@@ -27,6 +27,40 @@
 
 ---
 
+## BREAK, THEN THE STOP RUN (2026-11-16) — entering at the breakout's stop loses after costs
+
+The user's rule (notebook 25): on 1m a 5m (15m, 1h, 4h) trendline breaks. Do not take the breakout;
+take a trade only if price first comes back to the stop that breakout trade would have had, with a
+new stop from that entry. `experiments/break_retest.py`: the alerts' early breaks on 1m closes,
+strict lines, BTC / Gold / Nasdaq / EURUSD / USDJPY, Jul 2024 - Oct 2026, 2,949 breaks, each
+market's costs. The old stop s0 three ways (break candle's extreme, line -0.25 / -0.75 ATR), an
+order waiting 6 line candles; new stop 0.5 / 1 / 2 x the old risk, 1-3R; 24 filter combinations.
+Placebo = the same order at the same clock time on a random day 1-30 days away. Fill candle read
+the way MT5's "1 minute OHLC" tester reads it. No filters, every setting averaged, after costs:
+
+| way in | 5m lines | 15m | 1h | 4h | before costs, 15m+ | vs placebo, before costs |
+|---|---|---|---|---|---|---|
+| **retest** (the rule: buy at the old stop) | -0.44 | -0.23 | -0.16 | -0.12 | 0.00 to +0.02 | +0.10 to +0.13 |
+| reclaim (a 1m close back over it) | -0.28 | -0.10 | -0.04 | +0.02 | +0.11 to +0.13 | +0.13 to +0.17 |
+| fade (sell at the old stop) | -0.18 | -0.20 | -0.15 | -0.11 | 0.00 to +0.04 | worse |
+| immediate (the breakout trade itself) | -0.29 | -0.22 | +0.07 | +0.01 | -0.02 to +0.20 | +0.17 (1h), +0.14 (4h) |
+
+- **The rule loses after costs everywhere**: every line timeframe, forward in 19 of 20 market x
+  timeframe cells. Its best settings on train lose forward (-0.13 to -0.19R, the same as placebo
+  picks). With every unclear minute counted its way, it only reaches break-even (-0.04 to +0.03R
+  from 15m up). The trendline does make the stop-run entry ~0.1R better than the same order at a
+  random time; a limit at the old stop is a coin flip before costs, and the spread decides.
+- **Filters**: only the cost cap (skip a trade whose cost is > 10% of its risk) matters: the rule
+  goes from -0.36 to -0.05R forward. Structure with / against, London + NY hours and no US news
+  within 30 minutes change little.
+- **Reclaim** is the better waiting entry (+0.15R over random before costs) and about zero after:
+  its best train picks are break-even forward and negative once their best 5 trades are removed.
+- **The lead is the breakout itself on 1h lines**: first 1m close through, stop 0.75 ATR(1h) beyond
+  the line, 3R: +0.21R after costs on 195 trades, positive on BTC, Gold and Nasdaq, flat on EURUSD
+  and USDJPY, +0.30 / +0.36 / -0.03R in 2024 / 2025 / 2026, t 1.55, +0.06R without its best 10
+  trades and -0.11R without its best 20. The same "lead, not an edge" as the 4h early break below.
+- On 5m lines the stop is one or two 1m candles and the round trip costs 0.3-0.4R a trade.
+
 ## EARLY BREAKS OF 1h / 4h TRENDLINES ON 5m (2026-11-12) — the 4h one is a lead, not yet an edge
 
 The user, after USDJPY 4h (11 Nov 2026): by the time a 4h candle closes through a line, is it too
