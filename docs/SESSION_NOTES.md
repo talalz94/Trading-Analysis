@@ -3242,3 +3242,26 @@ instant").
   - The one lead: the breakout trade itself on 1h lines, at the first 1m close, stop 0.75 ATR(1h)
     beyond the line, 3R: +0.21R after costs, 195 trades, t 1.55, 2026 flat, gone without its best
     10-20 trades. Consistent with the early-break study's 4h lead; nothing to trade yet.
+- **22 Nov: daily and weekly trendlines, and the 4h early break over 20 years** (the user: "what
+  daily or weekly timeframes?", "do btc as well"). `experiments/htf_break_study.py`, verdict in
+  docs/WHAT_WORKS.md ("DAILY AND WEEKLY TRENDLINES").
+  - Data: hourly Dukascopy candles 2005-2026 for gold + 11 pairs, one parquet a YEAR in
+    data/<pair>_1h/ (`experiments/dukascopy_1m.py` now takes interval="1h": ~10 s a year); BTC 1h
+    2017-08 on through the cache. Days start 22:00 UTC (BTC: UTC), weeks Sunday 22:00 UTC (BTC:
+    Monday) -- `weekly()`, since a fixed 10080-minute resample anchors weeks on Thursdays.
+  - `early_break_study.events_for` takes the line candles ready made (`F=`) and `late_at="last"`
+    (a line candle's last base candle as its close when none closes on the nominal end: a Friday,
+    every weekly candle); both default to the old behaviour, proved unchanged on the fixture.
+  - THE PLACEBO TRAP: the old metronome drew random entries 1-30 days before AND after the break.
+    Before the break it trades a direction price has not shown yet, so it is flattered (+0.21R on
+    4h lines) while entries after the break make -0.10R. Only AFTER is fair; `before_*` is kept as
+    an upper bound. Any study that re-uses the drift placebo should draw it after the event.
+  - Results: daily early breaks +0.33R (2005-09) falling to -0.19R (2020-26); weekly 23 breaks in
+    20 years; BTC 3 daily / 1 weekly. The 4h early break on a 1h close: +0.10R a trade after costs,
+    790 breaks, positive in 16 of 22 years and every 5-year block, 11 of 12 markets, +0.04R at
+    double costs, held ~7 h -- the most consistent result in the project, still small (t 2.0).
+  - Tests: tests/test_htf_break_study.py -- the week and the FX day open where they should, swap
+    nights at 17:00 New York, a gap through the stop fills at the open, the line ATR is the last
+    closed candle's, F= and late_at="last" change nothing when not needed and work when they are,
+    the fair placebo enters after the break -- 9 mutants, all caught.
+  - Next, if the user wants it: score the live 4h/1h early-break alerts as paper trades.

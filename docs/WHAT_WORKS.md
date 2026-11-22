@@ -27,6 +27,44 @@
 
 ---
 
+## DAILY AND WEEKLY TRENDLINES (2026-11-22) — no; but the 4h early break holds over 20 years
+
+The user: "what daily or weekly timeframes?", then "do btc as well". `experiments/htf_break_study.py`:
+the early-break study's lines, signals and trade (strict lines; EARLY = the first close of a finer
+candle beyond a live line, LATE = the line's own candle closing beyond it; stop half the line's ATR
+back through the line, 2R, at most 10 line candles), on gold + 11 currency pairs 2005-2026
+(Dukascopy hourly) and BTC 2017-2026. Daily lines broken on a 1h close, weekly lines on a 4h
+close, and 4h lines on a 1h close for comparison. An open beyond the stop fills at the open; swap
+nights counted. After costs:
+
+| line tf, signal | breaks | a year (12 markets) | R a trade | random later entry | 1st half | 2nd half | best 20 removed |
+|---|---|---|---|---|---|---|---|
+| **4h early** | **790** | 36 | **+0.10** (t 2.0) | -0.10 | +0.13 | +0.08 | +0.05 |
+| 4h late | 1,002 | 46 | -0.03 | -0.08 | -0.03 | -0.02 | -0.07 |
+| 1D early | 229 | 10 | +0.03 | -0.08 | +0.23 | **-0.19** | -0.16 |
+| 1D late | 223 | 10 | +0.16 | -0.15 | +0.33 | -0.02 | -0.02 |
+| 1W early | 23 | 1 | -0.04 | -0.12 | | | |
+| 1W late | 22 | 1 | +0.24 | -0.17 | | | |
+
+- **Daily lines stopped working**: the early break was +0.33R a trade in 2005-09, +0.09 in 2010-14,
+  +0.01 in 2015-19 and -0.19 in 2020-26; 10 of 22 years positive. The daily candle closing through
+  (late) earned +0.33R in 2005-15 and -0.02 since.
+- **Weekly lines are too rare to judge**: 23 early breaks in 20 years across 12 markets.
+- **BTC**: 3 daily and 1 weekly line broken in 9 years. On 4h lines +0.24R on 36 trades, carried
+  by a few runs (-0.43R without its best 10).
+- **The 4h early break is the most consistent result in the project**: +0.16R before costs, +0.10R
+  after; positive in 16 of 22 years and in every 5-year block (+0.28 / +0.02 / +0.08 / +0.09); on
+  11 of 12 markets (NZDUSD -0.09; USDCAD, EURJPY, EURGBP only +0.01 to +0.03); +0.04R with costs
+  doubled; held ~7 hours, so swap does not matter. Here it is a 1h close; the alerts send the
+  earlier 5m close, which made +0.19R on 2021-26. Still small and t 2.0: watch it live first.
+- **Waiting for the 4h candle to close through the line loses** (-0.03R): the early close is the
+  better entry by 0.13R, the same as in the 2021-26 study.
+- **CORRECTION to the early-break study's metronome**: its random entries were drawn 1-30 days
+  BEFORE as well as after the break. A long placed before an up-break bets on a rise that had not
+  happened yet -- here those make +0.21R on 4h lines, against -0.10R for entries AFTER the break,
+  the only fair null. Against the fair null the 4h early break leads by 0.20R (t 3.4); the old
+  "only +0.03 over the metronome" was measured against a bar set too high (not re-run).
+
 ## BREAK, THEN THE STOP RUN (2026-11-16) — entering at the breakout's stop loses after costs
 
 The user's rule (notebook 25): on 1m a 5m (15m, 1h, 4h) trendline breaks. Do not take the breakout;

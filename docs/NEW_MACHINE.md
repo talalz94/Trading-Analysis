@@ -52,6 +52,11 @@ research branch.
   `python -m experiments.dukascopy_1m XAU/USD data/xauusd_1m 2024-07 2026-10`, and the same with
   `EUR/USD data/eurusd_1m` and `USD/JPY data/usdjpy_1m`. Nasdaq's is `data/nas100_1m`
   (`experiments/nq_open_reversion.py`, `download()`).
+- **The hourly folders of the daily/weekly trendline study** (`experiments/htf_break_study.py`,
+  ~10 s a year each): `python -m experiments.dukascopy_1m XAU/USD data/xauusd_1h 2005 2026 1h`, and
+  the same for EUR/USD GBP/USD USD/JPY AUD/USD USD/CAD USD/CHF NZD/USD EUR/JPY GBP/JPY EUR/GBP
+  (folder = the pair in lower case without the slash, + `_1h`). BTC's hourly candles come through
+  the cache from 2017-08 (`get_ohlcv("BTCUSDT", "1h", start="2017-08-17", source="binance")`, ~6 min).
 - **The economic calendar** (docs/NEWS.md, "Getting it running"). The last command needs the
   FRED key from step 4:
   ```bash

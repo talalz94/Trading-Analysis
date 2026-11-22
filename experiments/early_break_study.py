@@ -42,14 +42,17 @@ PLACEBOS = 3
 
 
 def events_for(name: str, m5: pd.DataFrame, tfn: str, minutes: int,
-               base_min: int = 5) -> pd.DataFrame:
+               base_min: int = 5, F: pd.DataFrame = None, late_at: str = "exact") -> pd.DataFrame:
     """Every strict line's early break (first close of the BASE candles -- 5m, or 1m with
     base_min=1 -- beyond it while live) and late break (its own candle's close beyond it), with
-    the line's ATR and level there."""
+    the line's ATR and level there. F = the line's candles ready made (a week starting Sunday
+    22:00 UTC, which a fixed-width resample cannot give); minutes is then its NOMINAL length.
+    late_at="last" takes the line candle's last base candle as its close when none closes exactly
+    at the nominal end (a Friday close, a weekly candle); "exact" (default) is the old rule."""
     from quant.alerts.detectors import _tf_x
     from quant.indicators import add_trendlines, trendline_table
     from quant.indicators.volatility import atr
-    F = resample(m5, minutes, name)
+    F = resample(m5, minutes, name) if F is None else F.reset_index(drop=True)
     d = add_trendlines(F[["open", "high", "low", "close"]].copy(), **STRICT)
     lines = trendline_table(d)
     a = atr(F, 14).to_numpy(float)
@@ -80,8 +83,13 @@ def events_for(name: str, m5: pd.DataFrame, tfn: str, minutes: int,
                                  dir=1 if up else -1, level=float(level[j]), atr=a[jj],
                                  born_ns=seen))
         if bool(r.broke):                                  # its own candle closed through it
-            k = int(np.searchsorted(t_close, opens[e] + M, side="left"))
-            if k < len(t5) and t_close[k] == opens[e] + M:
+            if late_at == "last":                          # its last base candle inside it
+                k = int(np.searchsorted(t_close, opens[e] + M, side="right")) - 1
+                ok_k = k >= 0 and t_close[k] > opens[e]
+            else:
+                k = int(np.searchsorted(t_close, opens[e] + M, side="left"))
+                ok_k = k < len(t5) and t_close[k] == opens[e] + M
+            if ok_k:
                 rows.append(dict(market=name, tf=tfn, line=r.Index, signal="late", k=k,
                                  dir=1 if up else -1,
                                  level=float(r.slope * e + r.intercept), atr=a[e],
