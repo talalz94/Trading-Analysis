@@ -27,6 +27,79 @@
 
 ---
 
+## ROUND NUMBERS (2026-11-22) — no edge in general; on gold a fresh round number is where a move pauses, and it is no magnet
+
+The user: gold and BTC "behave interestingly at round number prices, most specially when reaching
+them after months or years". The examples were gold's lows of 3,514 and 3,502.7 on 20 Nov 2026
+(3,500 last traded Sep 2025) and BTC's 60,000.00 low in Feb 2026. The user saw "bounce opportunity
+for some quick returns ... not long hold", with "some margin, like 10/20ish dollars".
+`experiments/round_numbers_study.py`.
+
+- **Levels:** gold 50 / 100 / 500 / 1,000; BTC 1,000 / 5,000 / 10,000; FX 0.005 / 0.01 / 0.05 /
+  0.10 (JPY pairs 0.5 / 1 / 5 / 10).
+- **The null:** the same grids moved 3/8 and 5/8 of a step (3,500 -> 3,462.5 / 3,537.5), measured
+  the same way.
+- **Scale:** everything is in the day's range (DATR). That is ~$110 on gold in Nov 2026, so the
+  user's $10-20 is ~0.1-0.2 DATR.
+- **The quick bounce trade, fixed before the run:** when price first comes within 0.15 DATR of a
+  level it had left, trade the bounce from there. Stop 0.15 DATR beyond the level, target 0.3 DATR,
+  out within 24 h. After each market's costs.
+- **Data:** 5m candles 2021-08 to 2026-11-11 (gold, BTC, 5 pairs); hourly 2005-2026 (gold, BTC,
+  10 pairs).
+
+At 1:1, a coin flip wins half of these trades.
+
+| the quick bounce: win % (trades) | 5m round | 5m made-up | 1h round | 1h made-up |
+|---|---|---|---|---|
+| falling into it (a buy), any visit | 49.9 (3,050) | 49.5 | 47.1 (16,554) | 48.2 |
+| falling into it, unseen 90+ days | 48.0 (123) | 48.0 | 44.8 (1,325) | 45.3 |
+| rising into it (a sell), any visit | 48.0 (2,863) | 49.4 | 48.1 (16,049) | 48.0 |
+| rising into it, unseen 90+ days | 46.0 (265) | 43.3 | 45.7 (1,496) | 43.8 |
+| **gold only, unseen 90+ days** | **57.1 (70)** | **36.9** | **50.5 (190)** | **38.8** |
+
+- **In general, no.**
+  - Across 12 markets a round number does no better than a made-up price: fresh or not, falling
+    or rising.
+  - Cells (market x step x side) where round beats made-up in both halves: 20 of 66 hourly
+    (chance 16.5), 1 of 7 on 5m (chance 1.8).
+  - Every pooled row loses after costs (-0.04 to -0.22R a trade).
+  - BTC unseen 90+ days: 43.3% vs 42.6%. FX big figures: no better (EURUSD 0.01: 37% vs 45%).
+- **Gold is the exception, and only relative to non-round prices.**
+  - At a gold round number unseen for 90+ days, the quick counter-trade wins 50-57%, against
+    37-39% at made-up prices. The move runs on through non-round prices and pauses at round ones.
+  - That is +0.24R a trade better over 20 years (t 3.0, both halves; 2005-2020 alone +0.16, t 1.5).
+    On 2021-26 5m it is +0.41R better (t 3.1).
+  - It shows in the 50s and 100s as much as the 500s and 1,000s.
+  - **But the round-number trade itself only breaks even after costs.** It makes -0.04R over 20
+    years. On 2021-26 it makes +0.12R, and -0.02R once its best 10 trades are removed.
+  - The falling side, the user's case now: 56 trades in 20 years, 50% won, -0.05R.
+- **The margin is real: never place the order at the exact number.**
+  - On gold, an order AT the round number does worse than at a made-up price. The move that
+    reaches it is the one that goes through.
+  - Selling into fresh highs, all stops and targets pooled, 5m: 22% won at the level vs 28% made-up.
+    With the order 0.15 DATR before the level: 54% vs 36%.
+  - Over 20 years the same comparison is 23% vs 26% at the level, and 49% vs 40% at 0.15 before.
+  - So 0.15-0.2 DATR (~$16-22 on gold now) is the margin.
+- **As a take-profit, a fresh round number is hit LESS often, not more.**
+  - The test: the next level 0.3-1 DATR away, raced against the same distance the other way, every
+    hour.
+  - A round number above price, unseen for a year, is reached first 47.6% of the time. A made-up
+    level the same distance away: 55.0% (20 years, 12 markets, se 1.9, both halves).
+  - Unseen 90 days: 48.1% vs 53.7% (se 1.4). Below price, unseen a year: 47.1% vs 52.4%.
+  - Gold above, unseen a year: 49.8% vs 62.1%.
+  - Price tends to stop short of a number it has not seen in months. Put the target in front of it:
+    0.15 DATR before closes a third to half of the gap.
+- **Swings do not end AT round numbers.**
+  - Hourly, 3.3M swing-end x grid checks: within 0.15 DATR of a round number 2.23% of the time,
+    vs 2.29% at made-up prices.
+  - For new 90-day extremes: 2.36% vs 2.30%.
+  - Gold's new 90-day swings: 4.9% vs 4.3% (se 0.6), not significant.
+- **The user's two days.**
+  - Gold, 20 Nov 2026, hourly, DATR $93: buy 3,514.0 at 18:00, stop 3,486, target 3,542. The target
+    was hit at 21:00: +1R. The same trade at the made-up 3,562.5 and 3,537.5 lost earlier that day.
+  - BTC 60,000 on 6 Feb 2026 also won, in 20 minutes.
+  - That is what the user saw. Over 20 years the same setup wins about half the time.
+
 ## DAILY AND WEEKLY TRENDLINES (2026-11-22) — no; but the 4h early break holds over 20 years
 
 The user: "what daily or weekly timeframes?", then "do btc as well". `experiments/htf_break_study.py`:
@@ -603,6 +676,7 @@ two to six percentage points — is the whole result. Nothing in the search clos
 | WaveTrend cross, RSI divergence (confirmed *and* zero-lag), VWAP reversion | ✗ | Beat the null only by clawing back cost drag, still negative |
 | **Reversion to the New York open** (Nasdaq 100 1m, JJ Simon's "fair pricing theory") | ✗ no bias | Toward-the-open metronome -0.080R vs away +0.009R forward; his displacement/structure entries = the metronome; -0.08R a trade after NQ costs, negative every year 2022-26 |
 | **Old 4h / daily FVGs as magnets** (hunting unfilled gaps; with a US news catalyst; 9 markets 2021-26) | ✗ no pull | Reached first 0.47-0.50 of the time against a made-up level the same distance away on the other side; a release changes nothing (0.487 vs 0.501 without); once touched they fill no deeper than a same-size made-up band |
+| **Round numbers as bounce levels** (gold 50-1,000, BTC 1k-10k, FX big figures; reached for the first time in 90+ days or not; falling or rising into them; quick 0.3-DATR bounce with a 0.15 margin; 5m 2021-26 + 1h 2005-26, 12 markets) | ✗ no better than a made-up price | 47-50% won at round vs 48-50% at the same grid moved 3/8 of a step; survivors at chance (20 of 66 vs 16.5). Gold only: at fresh round numbers 50-57% vs 37-39% (a pause, not a bounce) but -0.04R after costs over 20 years. As a TP a fresh round number is reached first LESS often (47.6% vs 55.0%) |
 | **Level bounce on 1m** (limit order AT a swing low / pullback / S/R / trendline / yesterday's low, tight stop, 3-10R, with or early in HH-HL structure; BTC, gold, Nasdaq, EURUSD, USDJPY) | ✗ worse than random timing | -0.04 to -0.14R a trade BEFORE costs on all 5 markets; random entries with the same stops/targets +0.02 to +0.15; exact swing points and yesterday's levels worse than a price 1.5 ATR away; a 0.15-ATR stop pays ~1.1R a trade in costs; every market's best train pick negative once its best 10 trades are removed |
 | **News blackout** (no new trade 30 min either side of USD critical news), trendline strategy | ✗ no effect | 11 of 1,194 trades touched; +0.023R/trade train, -0.007 forward, t 0.93 |
 | **Reversion to the pre-news price on 8:30 news days** (his "A+" setup) | ✗ | -0.091R a trade, -0.035R even before costs; news days no better than quiet days; his entries = the metronome |

@@ -3265,3 +3265,46 @@ instant").
     closed candle's, F= and late_at="last" change nothing when not needed and work when they are,
     the fair placebo enters after the break -- 9 mutants, all caught.
   - Next, if the user wants it: score the live 4h/1h early-break alerts as paper trades.
+- **22 Nov (later): round numbers reached after months** (the user: gold and BTC react at round
+  numbers, "most specially when reaching them after months or years", quick bounces with "some
+  margin, like 10/20ish dollars"; then, on a gold 5m screenshot of 19-20 Nov: "there are bounces,
+  for quick returns not long hold! why cant you see it?"). `experiments/round_numbers_study.py`,
+  verdict in docs/WHAT_WORKS.md ("ROUND NUMBERS").
+  - THE FIRST CHECK WAS AT THE WRONG SCALE: it counted swing ends of 1.5-3 daily ATRs ($150-300 on
+    gold now), so a $20-80 bounce never registered. The user was right to push back. The study
+    works at the user's scale: 5m candles; margin and target as shares of the day's range (0.15 and
+    0.3 DATR, ~$16 and ~$33 on gold now); out within 24 h. Hourly 2005-26 is the long check.
+  - THE NULL is the same grid moved 3/8 and 5/8 of a step (halfway between quarter-steps). A grid
+    counts only where its step is >= 1 DATR; finer than that, the margin zones of round and fake
+    levels overlap. Each real level is counted once, in its own class's grid (`own`: 3,500 in the
+    500 grid).
+  - FRESH = days since price was last within the margin. A first visit in the data is censored: it
+    counts for ">= N days" only if the data reaches N days back. A level untouched for N days can
+    only be reached at a new N-day high or low, so fresh approaches are breakout moments. Momentum
+    is the base rate there, and the fake levels carry it too: that is why they are the fair
+    comparison.
+  - RESULT:
+    - In general nothing; survivors at chance.
+    - Gold: at fresh round numbers the counter-trade wins 50-57%, against 37-39% at made-up prices.
+      The move pauses at round prices and runs on through the others. But the round-number trade
+      itself only breaks even after costs over 20 years (-0.04R).
+    - The margin matters: an order at the exact number does worse than at a made-up price.
+    - As a take-profit, a fresh round number is reached first LESS often: 47.6% vs 55.0%
+      (12 markets, 20 years).
+  - THE 20 NOV EXAMPLE, worked through (hourly; the 5m caches end 11 Nov): entry 3,514.0 at 18:00
+    (DATR $93), target hit at 21:00. The made-up 3,562.5 and 3,537.5 lost that same morning. The day
+    agrees with the user; the history is a coin flip.
+  - get_ohlcv's EXTEND path asks Binance again for BTC's old exchange outages on every hourly load
+    (29 requests, 0 rows). The study reads every candle file straight from data/ instead.
+  - Tests: tests/test_round_numbers_study.py covers:
+    - levels and classes (FX float rounding);
+    - an approach needs price away first, and counts once a visit;
+    - freshness and censoring; a gap through the level counts;
+    - the trade's fill and exit rules, and the short as the mirror;
+    - placebos after the entry; swing ends and the side they stopped on;
+    - the TP race's next level, and its freshness checked by brute force;
+    - approaches causal by truncation.
+    7 mutants caught, 1 equivalent.
+  - Next, if the user wants it: an alert note when gold reaches a round number unseen for 90+
+    days (a "pause zone" note, not a trade). Or test the pause as a filter: skip breakout entries
+    INTO a fresh gold round number.
