@@ -3346,6 +3346,8 @@ instant").
   - HOURLY CANDLES CANNOT JUDGE THE RUN TRADE'S OWN R. The touch candle usually also reaches a stop
     0.15 DATR back, and the pessimistic fill-candle rule counts that as a loss: 8-12% won at 1:1.
     Round minus made-up is still fair, because the rule is the same for both. 5m judges the R.
+    (Corrected later the same day by the 1m test: 5m judges it only with the stop 0.3 back. At 1:1
+    the 5m reading decides 13% of the trades.)
   - The first study's events_for / trades_for / tp_races take steps=, split= and cost= now. Every
     old call is unchanged: its 14 tests pass, and gold's 5m and 1h main trades re-run to the saved
     ones exactly (3,554 and 8,402). trades_for also records each trade's risk.
@@ -3364,3 +3366,56 @@ instant").
     18 mutants, all caught.
   - Next, if wanted: an alert note "this stop sits just past a round number". Or test the run past
     on 1m gold (2024-26 in data/xauusd_1m), where the fill candle no longer decides the trade.
+- **23 Nov, later: round numbers on 1-minute gold** (the user: "yes run the 1m gold test").
+  `experiments/round_numbers_1m.py`; verdict in docs/WHAT_WORKS.md, "ROUND NUMBERS ON 1-MINUTE GOLD".
+  - THE TRADE is round_numbers_more's run-past, unchanged:
+    - on the first touch, a stop order AT the number goes with the move;
+    - target 0.15 DATR beyond, stop 0.3 or 0.15 back, 24 h;
+    - gold's 50-1,000 grids; $0.20 a round trip.
+  - Candles: data/xauusd_1m, Jul 2024 to 11 Nov 2026. Halves split at the 1m median, 4 Sep 2025.
+  - THE FILL CANDLE READ FIVE WAYS (`_run_read`, rule=):
+    - 3 = its own path, as MT5's 1-minute OHLC draws it: green open-low-high-close, red
+      open-high-low-close (the headline, as break_retest);
+    - 1 = best case; 2 = worst case;
+    - 0 = certain only: a stop order is sure to have seen the candle's best price after it filled;
+    - 4 = the earlier studies' own reading.
+    - An open AT the level counts as a fill at the open, so the whole candle follows (as
+      break_retest).
+    - Tested: rule 4 IS round_numbers_more._run on random candles with gaps, and rules 0-3 ARE
+      break_retest._run's fade on gap-free candles.
+  - THE 5m CANDLES ARE THE 1m CANDLES ADDED UP: 168,184 of 168,184 identical. So "the same dates on
+    5m" differs only by the candles.
+  - RESULT:
+    - The reading decides 0-2% of the round-number trades on 1m, against 1.4-13% on 5m.
+    - Round beats made-up by +0.09R with the stop 0.3 back (73.4% vs 67.2%, 304 / 922) and +0.14R
+      at 1:1, under every reading.
+    - That holds in 9 of 10 quarters, and on the 5m years before (Aug 2021 to Jun 2024, +0.09R,
+      8-9 of 12 quarters).
+    - After costs: +0.09R a trade on 1m (1:1: +0.14 to +0.18R). Made-up: -0.01 / +0.04.
+    - The years before on 5m: +0.07R on the candle path, -0.00R in the worst case.
+  - CHECKS:
+    - EUR/USD on 1m shows the same (+0.11R over made-up, +0.05R after costs). BTC, USD/JPY and
+      Nasdaq show nothing (+0.02, +0.03, -0.03).
+    - Gold in euros and in yen on the same minutes: +0.03 / +0.04 (se 0.05).
+    - Cells within gold: 1 of 4 (stop 0.3 back) and 3 of 4 (1:1) beat made-up in both halves.
+  - HOW FAR (described): the extra run past a round number is 4-7 points at every distance from
+    0.1 to 0.3 DATR. It does not stop at 0.15, so "a stop ~$25 past is far enough", said to the
+    user on 23 Nov, was too strong.
+  - THE EXAMPLE: 23 Oct 2026, 4,000 (DATR $76.92).
+    - Sell stop filled at 01:55; target 3,988.46 reached at 02:00 (low 3,986.54); +0.5R.
+    - The highest price in those minutes was 4,001.5, nowhere near either stop.
+    - test_the_example_of_the_docs keeps it true.
+  - NOT NEW DATA: the 1m months are inside the 5m sample the idea came from. A lead, not an edge.
+  - Tests: tests/test_round_numbers_1m.py (15) covers:
+    - every reading on hand-built candles: both reached on the fill candle, a gap and an open AT
+      the level, a later candle reaching both, opens beyond either, the time exit, the mirror;
+    - the two equivalences above;
+    - the cost in R (gold in euros pays gold's dollar cost);
+    - the sign test, quarters, survivors and decided counts;
+    - on real data: 5m = 1m added up, the years-before window, the example.
+    21 mutants, all caught (two only after their tests were sharpened: a time exit at the open,
+    and quarters counted by profit instead of by beating made-up).
+  - Next, if the user wants it: gold's 1m candles from Dukascopy before Jul 2024 (~7 s a month,
+    `experiments.dukascopy_1m`). 2015 to Jul 2021 is a period no round-number study has seen finer
+    than hourly: the out-of-sample test. Aug 2021 to Jun 2024 on 1m settles the reading there. Then
+    watch it forward.

@@ -64,7 +64,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1467 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1482 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -1068,6 +1068,19 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   gold 5m (+0.03R), so it says where NOT to put a stop. No breakout filter
 │                        #   (+0.12R, se 0.10). MIN_RISK drops gap fills with a near-zero risk (soybeans,
 │                        #   -132R from costs)
+├── round_numbers_1m.py  # (2026-11-23) the RUN PAST trade (round_numbers_more's, unchanged) on 1m GOLD,
+│                        #   Jul 2024 - Nov 2026, where the candle that fills the order no longer decides
+│                        #   it (the user: "yes run the 1m gold test"). _run_read reads the fill candle
+│                        #   FIVE ways: break_retest's fill rules 3 path (MT5 1m OHLC; the headline) / 1
+│                        #   best / 2 worst / 0 certain only, and 4 = the earlier studies' own (tested: 4
+│                        #   IS round_numbers_more._run; 0-3 ARE break_retest's fade on gap-free candles).
+│                        #   Also the same dates on 5m (the 1m candles added up: identical), the 5m years
+│                        #   before (2021-08 .. 2024-06), gold in euros / yen on the same minutes, and
+│                        #   BTC / EURUSD / USDJPY / Nasdaq on 1m. On 1m the reading decides 0-2% of the
+│                        #   trades (5m up to 13%). Round beats made-up by +0.09R under every reading (9 of
+│                        #   10 quarters; the years before the same); after costs +0.09R a trade on 1m (1:1
+│                        #   +0.14-0.18). EURUSD the same; BTC, USDJPY, Nasdaq not; the currencies
+│                        #   +0.03-0.04 (se 0.05). The months the idea came from: a LEAD, not an edge
 ├── fvg_magnet.py        # (2026-11-12) do OLD unfilled 4h/1D FVGs pull price back? The race to the gap's
 │                        #   CE vs a MIRROR level the same distance on the other side (+ a drift placebo:
 │                        #   the same race at random nearby times), 1:2/1:1/2:1 trades, fill depth vs a
@@ -1519,7 +1532,7 @@ tests/data/                       # committed fixtures: gold_1m_2026-10-21.csv (
                                   #   financialjuice_2026-11-06.tsv (FinancialJuice's REAL lines of the
                                   #   6 Nov jobs report with Canada's beside it, read back from the
                                   #   server's headline archive)
-examples/gold_ema_demo.py · tests/ (52 files; real-candle fixtures in tests/data/) · docs/ · data/ (cache, git-ignored)
+examples/gold_ema_demo.py · tests/ (53 files; real-candle fixtures in tests/data/) · docs/ · data/ (cache, git-ignored)
 ```
 
 ### Scenario framework (`quant/scenarios`) — versioned, composable setups
@@ -1783,7 +1796,22 @@ repaints, and alerts_config_trendlines.py loads with every trendline alert stric
   when it opened past the target, the fill candle's stop if reached and its target only on a close,
   the mirror from below.
 
-18 mutants, all caught. **1467 passed, 9 skipped.**
+18 mutants, all caught.
+
+ROUND NUMBERS ON 1-MINUTE GOLD (`test_round_numbers_1m.py`, 23 Nov):
+- the fill candle read five ways on hand-built candles: both reached (a red candle's high read
+  before the fill on its path), an open AT the level filling there with the whole candle after
+  it, a later candle reaching both (the target only in the best case or on its path), an open
+  beyond either, the time exit at the close, the buy as the mirror;
+- reading 4 IS round_numbers_more._run on random candles with gaps, and readings 0-3 ARE
+  break_retest's fade on gap-free ones;
+- the cost in R of the trade's own risk, gold in euros paying gold's dollar cost;
+- the sign test, the quarters (too few trades left out), the survivors (both halves) and the
+  trades the reading decides;
+- on real data: the 5m candles are the 1m ones added up, the years before end where the 1m data
+  starts, and the docs' example trade.
+
+21 mutants, all caught. **1482 passed, 9 skipped.**
 
 ## 12. Known limitations / honest caveats
 

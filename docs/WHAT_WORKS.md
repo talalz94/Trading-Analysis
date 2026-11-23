@@ -27,6 +27,81 @@
 
 ---
 
+## ROUND NUMBERS ON 1-MINUTE GOLD (2026-11-23) — the run past a round number holds on clean candles and pays a little; a lead, on the years it was found in
+
+The user: "yes run the 1m gold test". That is the run-past trade of the next section, on gold's
+1-minute candles from Jul 2024 to Nov 2026, where the candle that fills the order can no longer
+decide the result. `experiments/round_numbers_1m.py`.
+
+- **The trade, unchanged:**
+  - When price first touches a round number after being 0.5 DATR away, a stop order AT it goes
+    with the move.
+  - Target 0.15 DATR beyond the number, stop 0.3 (or 0.15) back, out after 24 h.
+  - Gold's 50 / 100 / 500 / 1,000 levels; made-up levels 3/8 and 5/8 of a step; $0.20 a round
+    trip.
+- **The fill candle is read five ways:** break_retest's four fill rules, plus the earlier
+  studies' own.
+  - Its own path, as MT5's "1 minute OHLC" tester draws it (the headline).
+  - Best case and worst case.
+  - Certain only, and as before.
+
+| target 0.15 DATR past, stop 0.3 back (round trades) | round win % | made-up win % | round − made-up, R | round R after costs |
+|---|---|---|---|---|
+| 1m, Jul 2024 – Nov 2026, candle path (304) | **73.4** | **67.2** | +0.09 (se 0.045) | **+0.086** |
+| the same, worst case | 73.4 | 66.3 | +0.11 | +0.086 |
+| 5m, the same dates, best → worst case (283) | 73.9 → 72.4 | 67.1 → 63.5 | +0.10 → +0.14 | +0.09 → +0.07 |
+| 5m, Aug 2021 – Jun 2024, best → worst case (256) | 73.4 → 68.4 | 67.3 → 61.8 | +0.09 → +0.10 | +0.07 → −0.00 |
+| 1:1 (stop 0.15 back), 1m, path → worst (304) | 60.2 → 58.2 | 53.5 → 49.8 | +0.14 → +0.17 | +0.18 → +0.14 |
+| 1:1, 5m same dates, best → worst (283) | 60.4 → 47.3 | 53.7 → 42.6 | +0.14 → +0.10 | +0.18 → −0.08 |
+| gold in euros / in yen, 1m, path | 69.5 / 72.4 | 66.9 / 70.0 | +0.03 / +0.04 (se 0.05) | |
+| EUR/USD, 1m, path (384) | 73.4 | 66.1 | +0.11 (se 0.04) | +0.05 |
+| BTC / USD/JPY / Nasdaq 100, 1m, path | 67.3 / 68.5 / 66.1 | 66.0 / 65.4 / 68.3 | +0.02 / +0.03 / −0.03 | −0.01 / −0.02 / −0.02 |
+
+- **The reading no longer decides.**
+  - On 1m it changes the result of 0% of the round-number trades with the stop 0.3 back (1% of
+    the made-up ones), and 2% at 1:1 (4%).
+  - On 5m it changes 1-5% and 13%. The 1:1 trade on 5m went from +0.18R to −0.08R between the best
+    and the worst reading. "As a trade it does not pay" in the next section was partly the reading.
+- **Round beats made-up by about +0.09R in both periods, under every reading.**
+  - 1m: 9 of 10 quarters (p 0.01 against coin flips), and both halves (+0.13 / +0.04, split
+    4 Sep 2025). Round makes money in 8 of 10 quarters, made-up in 3.
+  - The 5m years before: 8-9 of 12 quarters (p 0.07-0.19).
+  - Both sides: falling into the number (a sell) +0.11, rising into it (a buy) +0.08.
+  - With the best 10 trades taken out: +0.07R (1m, 0.3 back).
+  - Cells (step × side) that beat made-up in both halves: 1 of 4 with the stop 0.3 back, 3 of 4
+    at 1:1. Chance is 1.
+- **The trade makes money on 1m: +0.09R a trade after costs** with the stop 0.3 back, and
+  +0.14-0.18R at 1:1.
+  - Made-up levels: −0.01R and +0.04R.
+  - About 2.5 trades a week.
+  - In the years before: +0.07R if the fill candle went along its own path, −0.00R in the worst
+    case. 1m candles would settle it.
+- **How far past (described, not tested):**
+  - Price goes 0.1-0.3 DATR past a touched round number 4-7 points more often than past a made-up
+    price, about the same at every distance. For example, 0.3 past before 0.3 back: 55.9% vs 50.6%.
+  - The extra run does not stop at 0.15 DATR: no stop within 0.3 DATR beyond a round number is
+    safe from it.
+- **Not everywhere, and not yet out of sample:**
+  - EUR/USD shows it as strongly; BTC, USD/JPY and Nasdaq do not. Pooled over the five markets,
+    8 of 22 cells beat made-up in both halves (chance 5.5).
+  - Gold in euros and in yen, on the same minutes: +0.03 / +0.04R (se 0.05). On hourly candles the
+    7 currencies showed exactly 0.
+  - The 1m candles are the same months the idea came from: the 5m candles add up to them exactly.
+    This proves the measurement, not the future.
+  - A stop order at a round number can fill worse than the number. $1 of slippage on the median
+    $15 risk costs 0.07R, most of the edge over made-up levels.
+- **The example, 23 Oct 2026 (DATR $76.92):**
+  - At 01:55 UTC gold fell through 4,000 and the sell stop filled at 4,000.00. Target 3,988.46
+    ($11.54 below), stop 4,023.08 ($23.08 above).
+  - The next minutes' lows were 3,992.5, 3,992.6, 3,991.7 and 3,990.9, then 3,986.54 at 02:00:
+    the target, +0.5R (+0.49R after costs).
+  - The highest price in those minutes was 4,001.5, nowhere near either stop. Every reading gives
+    the same trade.
+- **Verdict: a lead, the best round-number result so far, not an edge.** To trust it, test gold's
+  1m candles before Jul 2024 (Dukascopy has them back to 2003). Before Aug 2021 no round-number
+  study has measured finer than hourly; from then on, 1m would settle the reading. Then watch it
+  forward.
+
 ## ROUND NUMBERS, MORE WAYS (2026-11-23) — price runs PAST a round number; no bounce on commodities; no breakout filter
 
 The user: "do more analysis and find more creative ways to make it work on different commodities",
@@ -83,8 +158,12 @@ and yes to testing gold's pause as a filter on breakout trades. `experiments/rou
   - **As a trade it does not pay.** Gold 5m makes +0.03R a trade after costs (547 trades; +0.02R
     without the best 10). BTC + FX 5m makes -0.13R. Hourly candles cannot judge it: the fill
     candle's stop rule decides most trades.
+    - Later the same day, on 1m candles (the section above): the reading of the fill candle had
+      cost the 5m trade part of its R. On 1m, gold makes +0.09R a trade under every reading. A
+      lead.
   - **Use it for stops, not entries.** A stop just past a round number, within ~0.15 DATR, is hit
-    more often than one past an ordinary price.
+    more often than one past an ordinary price. (On 1m the extra run is about the same out to 0.3
+    DATR: the section above.)
     - Gold on 23 Oct 2026: it fell to 4,000 at 01:55 and ran on to 3,986.5, $13.50 (0.18 DATR)
       past.
     - It was back above 4,013 by 02:10 and reached 4,028. A buy at 4,000 with a $12 stop was
@@ -767,7 +846,8 @@ two to six percentage points — is the whole result. Nothing in the search clos
 | **Reversion to the New York open** (Nasdaq 100 1m, JJ Simon's "fair pricing theory") | ✗ no bias | Toward-the-open metronome -0.080R vs away +0.009R forward; his displacement/structure entries = the metronome; -0.08R a trade after NQ costs, negative every year 2022-26 |
 | **Old 4h / daily FVGs as magnets** (hunting unfilled gaps; with a US news catalyst; 9 markets 2021-26) | ✗ no pull | Reached first 0.47-0.50 of the time against a made-up level the same distance away on the other side; a release changes nothing (0.487 vs 0.501 without); once touched they fill no deeper than a same-size made-up band |
 | **Round numbers as bounce levels** (gold 50-1,000, BTC 1k-10k, FX big figures; reached for the first time in 90+ days or not; falling or rising into them; quick 0.3-DATR bounce with a 0.15 margin; 5m 2021-26 + 1h 2005-26, 12 markets) | ✗ no better than a made-up price | 47-50% won at round vs 48-50% at the same grid moved 3/8 of a step; survivors at chance (20 of 66 vs 16.5). Gold only: at fresh round numbers 50-57% vs 37-39% (a pause, not a bounce) but -0.04R after costs over 20 years. As a TP a fresh round number is reached first LESS often (47.6% vs 55.0%) |
-| **Round numbers, more ways** (14 commodities hourly; gold in 7 other currencies as a placebo; the close through; going with the touch; as a breakout filter) | ✗ nothing that pays | Commodity bounce 43.8% vs 43.0% (the fixed prediction fails); gold in other currencies nothing, so gold's dollar pause is real but still breaks even. Price runs 0.15 DATR PAST a touched round number more often (14/14 commodities, 7/7 5m markets, 3/7 placebo currencies), but the with-the-move trade is +0.03R on gold 5m and negative elsewhere; a breakout filter at fresh round levels +0.12R (se 0.10) |
+| **Round numbers, more ways** (14 commodities hourly; gold in 7 other currencies as a placebo; the close through; going with the touch; as a breakout filter) | ✗ nothing that pays (but see 1m gold, the next row) | Commodity bounce 43.8% vs 43.0% (the fixed prediction fails); gold in other currencies nothing, so gold's dollar pause is real but still breaks even. Price runs 0.15 DATR PAST a touched round number more often (14/14 commodities, 7/7 5m markets, 3/7 placebo currencies), but the with-the-move trade is +0.03R on gold 5m and negative elsewhere; a breakout filter at fresh round levels +0.12R (se 0.10) |
+| **Round numbers on 1-minute gold** (the run-past trade where the fill candle no longer decides; 5 readings; the 5m years before; gold in euros and yen; BTC, EUR/USD, USD/JPY, Nasdaq on 1m) | ? a lead, not an edge | Round beats made-up by +0.09R under every reading, 9 of 10 quarters, and the same gap on 5m in 2021-24; the trade makes +0.09R after costs on 1m (2024-26). But it is the period the idea came from, EUR/USD shares it while BTC, USD/JPY and Nasdaq do not, and gold in euros / yen shows +0.03 / +0.04 (se 0.05) |
 | **Level bounce on 1m** (limit order AT a swing low / pullback / S/R / trendline / yesterday's low, tight stop, 3-10R, with or early in HH-HL structure; BTC, gold, Nasdaq, EURUSD, USDJPY) | ✗ worse than random timing | -0.04 to -0.14R a trade BEFORE costs on all 5 markets; random entries with the same stops/targets +0.02 to +0.15; exact swing points and yesterday's levels worse than a price 1.5 ATR away; a 0.15-ATR stop pays ~1.1R a trade in costs; every market's best train pick negative once its best 10 trades are removed |
 | **News blackout** (no new trade 30 min either side of USD critical news), trendline strategy | ✗ no effect | 11 of 1,194 trades touched; +0.023R/trade train, -0.007 forward, t 0.93 |
 | **Reversion to the pre-news price on 8:30 news days** (his "A+" setup) | ✗ | -0.091R a trade, -0.035R even before costs; news days no better than quiet days; his entries = the metronome |
