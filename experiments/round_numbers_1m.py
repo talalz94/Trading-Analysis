@@ -60,7 +60,40 @@ RESULT (docs/WHAT_WORKS.md, "ROUND NUMBERS ON 1-MINUTE GOLD"):
     Gold in euros and yen: +0.03 / +0.04 (se 0.05).
   - A lead, not an edge: the 1m candles are the period the idea came from.
 
-    python -m experiments.round_numbers_1m           (~1 min)
+THE OLD YEARS -- the out-of-sample test. Everything below was FIXED BEFORE THE RUN (23 Nov 2026,
+before any trade was run on those years). The user: "yes run it on the older 1m data".
+  - Candles: Dukascopy's 1m gold from before Jul 2024, in data/xauusd_1m_old -- NOT data/xauusd_1m,
+    because break_retest and level_bounce load gold there from May 2024 to warm up, and May-Jun
+    2024 in that folder would change their results:
+        python -m experiments.dukascopy_1m XAU/USD data/xauusd_1m_old 2003-01 2024-06
+  - WHICH YEARS (quality(), from the data alone). A year is used only if
+      (a) its median week holds at least 90% of the candles of a median 2025 week (Dukascopy writes
+          no candle for a minute without a tick, so thin data shows as missing minutes);
+      (b) at least 99% of its hours agree with Dukascopy's own hourly file (data/xauusd_1h): the 1m
+          candles' high and low within $0.05 or 0.01% of the hour's (missing ticks show here too);
+      (c) it has at most 10 one-minute spikes: a high (low) more than 0.5 DATR beyond every close
+          within 5 candles either side.
+    The old years are one stretch: from the first year after the last one that fails, to Jun 2024.
+    THE ANSWER (quality(), run on the data alone): 2006 to Jun 2024. 2003-2005 are thin -- a median
+    week holds 48% / 60% / 80% of a 2025 week's candles -- and every year from 2006 passes all
+    three (coverage 0.95-1.05, agreement >= 99.97%, at most 2 spikes a year).
+  - THE TRADE, the levels, the made-up levels, the cost ($0.20) and the five readings exactly as
+    above (09a6353). The halves split at the old stretch's own median candle.
+  - PASS -- the run past is real -- if ALL of these hold:
+      1. pooled, the headline (target 0.15 DATR beyond, stop 0.3 back, the candle path): round
+         beats made-up with t >= 2 (the difference over its week-clustered standard error);
+      2. round beats made-up under the best and under the worst reading too;
+      3. by year (years with at least 20 round trades): round beats made-up in more years than not,
+         with a sign test p < 0.05.
+    PASS AS A TRADE if these hold too:
+      4. pooled round R after the cost > 0 under the worst reading;
+      5. round R after the cost > 0 in more than half of those years (the candle path);
+      6. pooled round R after the cost > 0 with the best 1% of the round trades taken out.
+    Reported, not judged: the 1:1 trade; by period, side and step; the slippage that would erase
+    the profit.
+
+    python -m experiments.round_numbers_1m           (~1 min; the 2024-26 test)
+    python -m experiments.round_numbers_1m old       (the old years; quality() first)
     G = Gold1m(); G.headline() / .placebo() / .others() / .sides() / .steps() / .quarters()
     / .survivors() / .decided() / .how_far();  example(4000, "2026-10-23 01:00", "2026-10-23 03:00")
 """
@@ -93,10 +126,10 @@ RUNS = M.RUNS                               # (target beyond, stop back) in DATR
 RULES = {3: "candle path (MT5)", 1: "best case", 2: "worst case", 0: "certain only",
          4: "as the 5m study"}
 HEADLINE = 3
-HORIZON = {"1m": 1440, "5m": 288, "5m before": 288}   # 24 hours of candles
+HORIZON = {"1m": 1440, "5m": 288, "5m before": 288, "1m old": 1440}   # 24 hours of candles
 BEFORE = ("2021-08-01", START)              # "5m before": the 5m cache's years before the 1m data
 FOLDERS = {"Gold": "data/xauusd_1m", "EURUSD": "data/eurusd_1m", "USDJPY": "data/usdjpy_1m",
-           "NAS100": "data/nas100_1m"}
+           "NAS100": "data/nas100_1m", "Gold old": "data/xauusd_1m_old"}
 PLACEBO = ("Gold/EUR", "Gold/JPY")          # gold in euros and in yen, the same 1m candles
 OTHERS = ("BTC", "EURUSD", "USDJPY", "NAS100")   # the project's other 1m markets, same dates
 HOW_FAR = (0.05, 0.1, 0.15, 0.2, 0.3)       # DESCRIBED: targets beyond the level, stop 0.3 back
@@ -132,6 +165,9 @@ def load(name: str = "Gold", base: str = "1m") -> pd.DataFrame:
         df["fx"] = 1.0
     elif name == "Gold" and base == "1m":
         df = _cut(_folder("Gold"))
+        df["fx"] = 1.0
+    elif name == "Gold" and base == "1m old":
+        df = _cut(_folder("Gold old"), OLD_START, OLD_END)
         df["fx"] = 1.0
     elif name in PLACEBO and base == "1m":
         pair, how = M.CURRENCIES[name.split("/")[1]]
@@ -523,7 +559,7 @@ def survivor_table(tr: pd.DataFrame, rules=(3, 1, 2), min_n: int = 5) -> pd.Data
 def decided_table(tr: pd.DataFrame) -> pd.DataFrame:
     """How many trades the reading of the candles DECIDES: R differs between best and worst."""
     rows = {}
-    for base in ("1m", "5m", "5m before"):
+    for base in ("1m", "5m", "5m before", "1m old"):
         for rb in RUNS:
             x = tr[(tr["base"] == base) & (tr["market"] == "Gold") & (tr["run"] == rb[0])
                    & (tr["back"] == rb[1]) & tr["own"]]
@@ -540,11 +576,11 @@ def decided_table(tr: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows).T
 
 
-def how_far_table(hf: pd.DataFrame, rules=(3, 1, 2)) -> pd.DataFrame:
+def how_far_table(hf: pd.DataFrame, rules=(3, 1, 2), bases=("1m", "5m")) -> pd.DataFrame:
     """DESCRIBED, not tested: how often price runs X DATR past the level before coming 0.3 back,
-    at round and at made-up levels (any visit, 1m and 5m)."""
+    at round and at made-up levels (any visit)."""
     rows = {}
-    for base in ("1m", "5m"):
+    for base in bases:
         for rule in rules:
             for run in HOW_FAR:
                 x = hf[(hf["base"] == base) & (hf["run"] == run) & (hf["rule"] == rule)
@@ -563,11 +599,255 @@ def how_far_table(hf: pd.DataFrame, rules=(3, 1, 2)) -> pd.DataFrame:
     return t
 
 
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+# THE OLD YEARS (out of sample: the rules in the module docstring were fixed before the run)
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+OLD_END = START                       # the old years end where the first test began
+QUALITY = dict(coverage=0.90, agree=0.99, spikes=10)   # a year's data is used only if all hold
+SPIKE_ATR, SPIKE_SPAN = 0.5, 5        # a spike: this many DATR beyond every close this many either side
+AGREE_TOL = (0.05, 1e-4)              # dollars, or this share of the price, whichever is larger
+MIN_YEAR_TRADES = 20                  # a year counts in the by-year tests with this many round trades
+PERIODS = {"2003-04": (2003, 2004), "2005-09": (2005, 2009), "2010-14": (2010, 2014),
+           "2015-19": (2015, 2019), "2020-24": (2020, 2024)}
+# THE DATA CHECK'S ANSWER (quality(), 23 Nov 2026, before any trade was run on the old years):
+# 2003-2005 are thin -- a median week holds 48% / 60% / 80% of a 2025 week's candles -- and every
+# year from 2006 passes all three tests (coverage 0.95-1.05, agreement >= 99.97%, <= 2 spikes)
+OLD_START = "2006-01-01"
+
+
+def _weeks(t: pd.Series) -> pd.Series:
+    return t.dt.tz_convert(None).dt.to_period("W")
+
+
+def spikes(df: pd.DataFrame, A: np.ndarray, span: int = SPIKE_SPAN,
+           k: float = SPIKE_ATR) -> np.ndarray:
+    """True where a candle's high (low) is more than k DATR beyond every close within `span`
+    candles either side: a price nothing near it confirms."""
+    c = df["close"].reset_index(drop=True)
+    r = c[::-1].reset_index(drop=True)
+    hi = np.fmax(c.shift(1).rolling(span, min_periods=1).max().to_numpy(),
+                 r.shift(1).rolling(span, min_periods=1).max().to_numpy()[::-1])
+    lo = np.fmin(c.shift(1).rolling(span, min_periods=1).min().to_numpy(),
+                 r.shift(1).rolling(span, min_periods=1).min().to_numpy()[::-1])
+    A = np.asarray(A, float)
+    with np.errstate(invalid="ignore"):
+        return (df["high"].to_numpy(float) - hi > k * A) | (lo - df["low"].to_numpy(float) > k * A)
+
+
+def hour_agreement(m1: pd.DataFrame, h1: pd.DataFrame, tol=AGREE_TOL) -> pd.Series:
+    """Per hour both files have: are the 1m candles' high and low the hourly file's?"""
+    g = (m1.assign(hour=m1["open_time"].dt.floor("h")).groupby("hour")
+         .agg(high=("high", "max"), low=("low", "min")))
+    x = g.join(h1.set_index("open_time")[["high", "low"]], rsuffix="_h", how="inner")
+    t = np.maximum(tol[0], tol[1] * x["high_h"])
+    return ((x["high"] - x["high_h"]).abs() <= t) & ((x["low"] - x["low_h"]).abs() <= t)
+
+
+def quality(m1: Optional[pd.DataFrame] = None, h1: Optional[pd.DataFrame] = None,
+            ref_week: Optional[float] = None) -> pd.DataFrame:
+    """One row per year of the old 1m candles: coverage (its median week against a median 2025
+    week), agreement with the hourly file, spikes, and whether the year passes QUALITY."""
+    if m1 is None:
+        m1 = _folder("Gold old")
+    if h1 is None:
+        h1 = M._hourly("data/xauusd_1h")
+    if ref_week is None:
+        ref = _folder("Gold")
+        ref = ref[ref["open_time"].dt.year == 2025]
+        ref_week = float(ref.groupby(_weeks(ref["open_time"])).size().median())
+    sp = spikes(m1, daily_atr_on(m1, "Gold"))
+    agree = hour_agreement(m1, h1)
+    yr = m1["open_time"].dt.year.to_numpy()
+    rows = {}
+    for y in np.unique(yr):
+        x = m1[yr == y]
+        wk = x.groupby(_weeks(x["open_time"])).size()
+        ag = agree[agree.index.year == y]
+        rows[int(y)] = {"candles": len(x), "median week": int(wk.median()),
+                        "coverage": round(float(wk.median()) / ref_week, 3),
+                        "hours checked": len(ag),
+                        "agree": round(float(ag.mean()), 4) if len(ag) else np.nan,
+                        "spikes": int(sp[yr == y].sum())}
+    q = pd.DataFrame(rows).T
+    q["passes"] = ((q["coverage"] >= QUALITY["coverage"]) & (q["agree"] >= QUALITY["agree"])
+                   & (q["spikes"] <= QUALITY["spikes"]))
+    return q
+
+
+def old_window(q: pd.DataFrame) -> Optional[str]:
+    """The old stretch: from the first year after the last one that fails, to OLD_END."""
+    bad = [y for y, ok in q["passes"].items() if not ok]
+    ys = [y for y in q.index if not bad or y > max(bad)]
+    return f"{min(ys)}-01-01" if ys else None
+
+
+def run_old(verbose: bool = True) -> None:
+    """The old years: the two fixed trades under all five readings, and the described how-far
+    sweep, exactly as run() does for 2024-26."""
+    OUT.mkdir(parents=True, exist_ok=True)
+    t0 = time.time()
+    df = load("Gold", "1m old")
+    split = M.median_split(df)
+    ev = R.events_for("Gold", df, 0.0, "5m", steps=STEPS, split=split)
+    tr = trades_for("Gold", df, ev, "1m old")
+    hf = trades_for("Gold", df, ev, "1m old", runs=[(x, 0.3) for x in HOW_FAR], rules=(1, 2, 3))
+    tr.to_parquet(OUT / "trades_old.parquet", index=False)
+    hf.to_parquet(OUT / "how_far_old.parquet", index=False)
+    (OUT / "split_old.txt").write_text(split)
+    if verbose:
+        print(f"  Gold 1m {OLD_START[:4]}-{OLD_END[:7]}: {len(df):,} candles, {len(ev):,} "
+              f"approaches, split {split} ({time.time() - t0:.0f} s)", flush=True)
+        G = Gold1m()
+        with pd.option_context("display.width", 250, "display.max_columns", 30):
+            for k in ("old_verdict", "old_years", "old_periods", "old_slippage", "old_decided",
+                      "old_how_far"):
+                print(f"\n== {k}\n{getattr(G, k)().to_string()}")
+
+
+def year_rows(x: pd.DataFrame) -> pd.DataFrame:
+    """Round vs made-up in each calendar year."""
+    x = x[x["own"]]
+    y = pd.to_datetime(x["t_ns"], utc=True).dt.year
+    rows = {}
+    for yy, z in x.groupby(y):
+        r, f = z[z["grid"] == 0], z[z["grid"] > 0]
+        rows[int(yy)] = {"round trades": len(r), "fake trades": len(f),
+                         "round win %": round(100 * r["win"].mean(), 1) if len(r) else np.nan,
+                         "fake win %": round(100 * f["win"].mean(), 1) if len(f) else np.nan,
+                         "round R": round(r["net"].mean(), 3) if len(r) else np.nan,
+                         "fake R": round(f["net"].mean(), 3) if len(f) else np.nan,
+                         "DATR $": round(float(z["A"].median()), 1)}
+        rows[int(yy)]["round - fake"] = round(rows[int(yy)]["round R"] - rows[int(yy)]["fake R"], 3)
+    return pd.DataFrame(rows).T
+
+
+def old_year_table(tr: pd.DataFrame, rb=(0.15, 0.3)) -> pd.DataFrame:
+    """One row per old year: trades and win rates on the candle path, round - made-up under the
+    path, best and worst readings, and round R after costs under the path and worst readings."""
+    path = year_rows(_pick(tr, "1m old", "Gold", rb, 3))
+    if path.empty:
+        return path
+    best = year_rows(_pick(tr, "1m old", "Gold", rb, 1))
+    worst = year_rows(_pick(tr, "1m old", "Gold", rb, 2))
+    out = path[["round trades", "fake trades", "round win %", "fake win %", "DATR $"]].copy()
+    out["round - fake (path)"] = path["round - fake"]
+    out["(best)"] = best["round - fake"]
+    out["(worst)"] = worst["round - fake"]
+    out["round R (path)"] = path["round R"]
+    out["round R (worst)"] = worst["round R"]
+    return out
+
+
+def old_period_table(tr: pd.DataFrame, rules=(3, 1, 2)) -> pd.DataFrame:
+    """Round vs made-up per period of years, per setting and reading."""
+    rows = {}
+    for rb in RUNS:
+        for name, (a, b) in PERIODS.items():
+            for rule in rules:
+                x = _pick(tr, "1m old", "Gold", rb, rule)
+                y = pd.to_datetime(x["t_ns"], utc=True).dt.year
+                x = x[(y >= a) & (y <= b)]
+                if (x["own"] & (x["grid"] == 0)).sum() >= 3:
+                    rows[(_setting(rb), name, RULES[rule])] = compare(x)
+        for rule in rules:
+            x = _pick(tr, "1m old", "Gold", rb, rule)
+            if len(x):
+                rows[(_setting(rb), "all old years", RULES[rule])] = compare(x)
+    return pd.DataFrame(rows).T
+
+
+def slippage(x: pd.DataFrame) -> dict:
+    """The extra slippage per trade, beyond the cost already counted, that would bring the
+    round-number trade to zero -- and to the made-up level's R -- in dollars and in DATR."""
+    x = x[x["own"]]
+    r, f = x[x["grid"] == 0], x[x["grid"] > 0]
+    if r.empty:
+        return {}
+    inv = (1.0 / r["risk"]).mean()
+    inv_a = (r["A"] / r["risk"]).mean()
+    to0 = r["net"].mean()
+    gap = r["net"].mean() - f["net"].mean() if len(f) else np.nan
+    return {"round trades": len(r), "round R": round(to0, 3),
+            "to zero, $": round(to0 / inv, 2), "to zero, DATR": round(to0 / inv_a, 3),
+            "to made-up, $": round(gap / inv, 2), "median risk $": round(float(r["risk"].median()), 2)}
+
+
+def old_slippage_table(tr: pd.DataFrame, rules=(3, 2)) -> pd.DataFrame:
+    rows = {}
+    for rb in RUNS:
+        for rule in rules:
+            x = _pick(tr, "1m old", "Gold", rb, rule)
+            if x.empty:
+                continue
+            rows[(_setting(rb), RULES[rule], "all old years")] = slippage(x)
+            y = pd.to_datetime(x["t_ns"], utc=True).dt.year
+            for yy in sorted(y.unique()):
+                rows[(_setting(rb), RULES[rule], int(yy))] = slippage(x[y == yy])
+    return pd.DataFrame(rows).T
+
+
+def verdict(tr: pd.DataFrame, base: str = "1m old") -> pd.DataFrame:
+    """The six pre-registered criteria (module docstring) on the headline trade."""
+    hb = (0.15, 0.3)
+    c3, c1, c2 = (compare(_pick(tr, base, "Gold", hb, rule)) for rule in (3, 1, 2))
+    t = c3["round - fake"] / c3["se"] if c3["se"] else np.nan
+    yt = year_rows(_pick(tr, base, "Gold", hb, 3))
+    yt = yt[yt["round trades"] >= MIN_YEAR_TRADES]
+    n = len(yt)
+    beat = int((yt["round - fake"] > 0).sum())
+    pos = int((yt["round R"] > 0).sum())
+    p = sign_p(beat, n) if n else np.nan
+    x = _pick(tr, base, "Gold", hb, 3)
+    v = np.sort(x[x["own"] & (x["grid"] == 0)]["net"].to_numpy(float))
+    k = max(1, len(v) // 100)
+    trim = float(v[:-k].mean()) if len(v) > k else np.nan
+    rows = [
+        ("1. pooled, the candle path: round - made-up, R", round(c3["round - fake"], 3),
+         f"t = {t:.2f}, needs >= 2", bool(t >= 2)),
+        ("2. the same, best / worst reading", f"{c1['round - fake']:+.3f} / {c2['round - fake']:+.3f}",
+         "both > 0", bool(c1["round - fake"] > 0 and c2["round - fake"] > 0)),
+        ("3. years where round beats made-up", f"{beat} of {n}",
+         f"more than half, sign test p = {p:.3f} < 0.05", bool(n and beat > n / 2 and p < 0.05)),
+        ("4. pooled round R after costs, worst reading", round(c2["round R"], 3), "> 0",
+         bool(c2["round R"] > 0)),
+        ("5. years where round R after costs > 0", f"{pos} of {n}", "more than half",
+         bool(n and pos > n / 2)),
+        ("6. pooled round R, best 1% taken out", round(trim, 3), "> 0", bool(trim > 0)),
+    ]
+    out = pd.DataFrame(rows, columns=["test", "value", "rule", "passes"]).set_index("test")
+    real = bool(out["passes"].iloc[:3].all())
+    trade = real and bool(out["passes"].iloc[3:].all())
+    out.loc["VERDICT"] = ["", "PASS AS A TRADE" if trade else ("PASS" if real else "FAIL"), real]
+    return out
+
+
 class Gold1m:
     """Everything above on the saved run."""
     def __init__(self):
         self.tr = pd.read_parquet(OUT / "trades.parquet")
         self.hf = pd.read_parquet(OUT / "how_far.parquet")
+        f = OUT / "trades_old.parquet"
+        self.old = pd.read_parquet(f) if f.exists() else pd.DataFrame()
+        f = OUT / "how_far_old.parquet"
+        self.old_hf = pd.read_parquet(f) if f.exists() else pd.DataFrame()
+
+    def old_verdict(self):
+        return verdict(self.old)
+
+    def old_years(self, rb=(0.15, 0.3)):
+        return old_year_table(self.old, rb)
+
+    def old_periods(self):
+        return old_period_table(self.old)
+
+    def old_slippage(self):
+        return old_slippage_table(self.old)
+
+    def old_decided(self):
+        return decided_table(self.old)
+
+    def old_how_far(self):
+        return how_far_table(self.old_hf, bases=("1m old",))
 
     def headline(self, fresh=None):
         return headline_table(self.tr, fresh)
@@ -600,16 +880,17 @@ class Gold1m:
         return how_far_table(self.hf)
 
 
-def example(level: float, start: str, end: str, rb=(0.15, 0.3)) -> Dict[str, object]:
+def example(level: float, start: str, end: str, rb=(0.15, 0.3), base: str = "1m"
+            ) -> Dict[str, object]:
     """One round-number touch on 1m gold between start and end: the trade under each reading and
-    the candles from the touch to its exit."""
-    df = load("Gold", "1m")
-    split = split_date()
+    the candles from the touch to its exit (base "1m old" for the old years)."""
+    df = load("Gold", base)
+    split = M.median_split(df)
     t = df["open_time"]
     w = df[(t >= pd.Timestamp(start, tz="UTC")) & (t < pd.Timestamp(end, tz="UTC"))]
     ev = R.events_for("Gold", df, 0.0, "5m", steps=STEPS, split=split)
     ev = ev[ev["own"] & (ev["level"] == level) & ev["k"].between(w.index.min(), w.index.max())]
-    tr = trades_for("Gold", df, ev.reset_index(drop=True), "1m", runs=[rb])
+    tr = trades_for("Gold", df, ev.reset_index(drop=True), base, runs=[rb])
     if tr.empty:
         return {"trade": tr}
     k = int(tr["k"].iloc[0])
@@ -621,4 +902,11 @@ def example(level: float, start: str, end: str, rb=(0.15, 0.3)) -> Dict[str, obj
 
 
 if __name__ == "__main__":
-    run(verbose="-q" not in sys.argv)
+    if "old" in sys.argv:
+        run_old(verbose="-q" not in sys.argv)
+    elif "quality" in sys.argv:
+        q = quality()
+        print(q.to_string())
+        print("old window from:", old_window(q))
+    else:
+        run(verbose="-q" not in sys.argv)

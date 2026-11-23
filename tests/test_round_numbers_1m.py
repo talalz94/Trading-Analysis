@@ -2,7 +2,9 @@
 it, on hand-built candles; the readings ARE experiments/break_retest.py's fill rules and the earlier
 studies' own kernel; the counting of quarters, cells and trades the reading decides; the cost in R;
 and, on real data (skipped without it), the 5m candles being the 1m ones added up and the example
-trade of the docs."""
+trade of the docs; and the OLD YEARS' data check, the
+window it picks, the by-year tables, the slippage that erases a trade and the six pre-registered
+tests of the verdict."""
 from pathlib import Path
 
 import numpy as np
@@ -300,3 +302,138 @@ def test_the_example_of_the_docs():
     assert (tr["r"] == 0.5).all() and tr["A"].iat[0] == pytest.approx(76.92, abs=0.01)
     t = e["candles"].set_index(e["candles"].index)["open_time"]
     assert str(t.loc[int(tr["x"].iat[0])]) == "2026-10-23 02:00:00+00:00"
+
+
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+# THE OLD YEARS: the data check, the window, the tables, the verdict
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+def test_a_spike_is_a_price_nothing_near_it_confirms():
+    rows = flat(20, 100.0)
+    rows[10] = (100.0, 106.0, 100.0, 100.0)          # 6 above every close near it: DATR 10 -> 5
+    rows[14] = (100.0, 104.0, 100.0, 100.0)          # only 4 above: not one
+    df = frame(rows)
+    sp = G.spikes(df, df["A"].to_numpy())
+    assert list(np.flatnonzero(sp)) == [10]
+    # a real move: the closes after it go there too
+    rows = flat(10, 100.0) + [(100.0, 106.0, 100.0, 105.5)] + flat(10, 105.5)
+    assert not G.spikes(frame(rows), np.full(21, 10.0)).any()
+    # a low spike, and no spike while the day's range is unknown
+    rows = flat(20, 100.0)
+    rows[10] = (100.0, 100.0, 94.0, 100.0)
+    assert list(np.flatnonzero(G.spikes(frame(rows), np.full(20, 10.0)))) == [10]
+    assert not G.spikes(frame(rows), np.full(20, np.nan)).any()
+
+
+def test_an_hour_agrees_when_its_minutes_reach_the_hourly_high_and_low():
+    rows = flat(120, 4000.0)
+    rows[30] = (4000.0, 4001.0, 3999.0, 4000.0)      # hour 1: its minutes reach 4001 and 3999
+    rows[90] = (4000.0, 4000.5, 3999.0, 4000.0)      # hour 2: a tick missing, 4000.5 not 4001
+    m1 = frame(rows)
+    t = pd.date_range("2024-01-01", periods=2, freq="h", tz="UTC")
+    h1 = pd.DataFrame({"open_time": t, "open": 4000.0, "high": [4001.3, 4001.0],
+                       "low": [3999.0, 3999.0], "close": 4000.0})
+    ok = G.hour_agreement(m1, h1)
+    # 0.01% of 4,001 is $0.40, so 4001.3 against 4001.0 agrees; 4001.0 against 4000.5 does not
+    assert list(ok) == [True, False]
+
+
+def _week_of_minutes(start, n, price=100.0):
+    t = pd.date_range(start, periods=n, freq="min", tz="UTC")
+    return pd.DataFrame({"open_time": t, "open": price, "high": price + 0.5, "low": price - 0.5,
+                         "close": price})
+
+
+def test_quality_counts_coverage_and_agreement_per_year():
+    # a full week (6,000 minutes) in 2006 and 2007, half a week in 2005; the hourly file agrees
+    # everywhere except 2007, where every hour's high is $1 higher than its minutes reach
+    m1 = pd.concat([_week_of_minutes("2005-03-07", 3000), _week_of_minutes("2006-03-06", 6000),
+                    _week_of_minutes("2007-03-05", 6000)], ignore_index=True)
+    agg = {"open": "first", "high": "max", "low": "min", "close": "last"}
+    h1 = (m1.set_index("open_time")[list(agg)].resample("h").agg(agg).dropna().reset_index())
+    h1.loc[h1["open_time"].dt.year == 2007, "high"] += 1.0
+    q = G.quality(m1, h1, ref_week=6000.0)
+    assert list(q.index) == [2005, 2006, 2007]
+    assert list(q["coverage"]) == [0.5, 1.0, 1.0]
+    assert list(q["agree"]) == [1.0, 1.0, 0.0]
+    assert list(q["spikes"]) == [0, 0, 0]
+    assert list(q["passes"]) == [False, True, False]
+
+
+def test_the_old_window_starts_after_the_last_year_that_fails():
+    q = pd.DataFrame({"passes": [False, True, False, True, True]},
+                     index=[2005, 2006, 2007, 2008, 2009])
+    assert G.old_window(q) == "2008-01-01"
+    assert G.old_window(q.assign(passes=True)) == "2005-01-01"
+    assert G.old_window(q.assign(passes=[True, True, True, True, False])) is None
+
+
+def _old(years, round_wins=0.8, fake_wins=0.6, weeks=30, risk=3.0, A=10.0, rules=(3, 1, 2)):
+    """A hand-made old-years trade table: each week of each year one round trade and three
+    made-up ones; a share of them win +0.5R, the rest lose -1R (net = gross here)."""
+    rows = []
+    ev = 0
+    for y in years:
+        rw = round_wins[y] if isinstance(round_wins, dict) else round_wins
+        fw = fake_wins[y] if isinstance(fake_wins, dict) else fake_wins
+        for w in range(weeks):
+            t = pd.Timestamp(f"{y}-01-05", tz="UTC") + pd.Timedelta(weeks=w)
+            for grid, share in ((0, rw), (1, fw), (2, fw), (1, fw)):
+                net = 0.5 if (w * 7 + grid) % 10 < round(10 * share) else -1.0
+                for rule in rules:
+                    rows.append({"t_ns": t.value, "grid": grid, "own": True, "market": "Gold",
+                                 "base": "1m old", "run": 0.15, "back": 0.3, "rule": rule,
+                                 "ev": ev, "net": net, "r": net, "win": net > 0, "risk": risk,
+                                 "A": A, "half": "train" if y < years[len(years) // 2] else "fwd",
+                                 "step": 100.0, "side": 1, "placebo_r": np.nan})
+                ev += 1
+    return pd.DataFrame(rows)
+
+
+def test_the_old_year_table_has_one_row_per_year_and_reading():
+    tr = _old([2010, 2011], round_wins={2010: 0.8, 2011: 0.5}, fake_wins=0.6)
+    t = G.old_year_table(tr)
+    assert list(t.index) == [2010, 2011]
+    assert list(t["round trades"]) == [30, 30]
+    assert t.loc[2010, "round win %"] == 80.0 and t.loc[2011, "round win %"] == 50.0
+    assert t.loc[2010, "round - fake (path)"] > 0 > t.loc[2011, "round - fake (path)"]
+    assert t.loc[2010, "(best)"] == t.loc[2010, "round - fake (path)"]
+
+
+def test_the_slippage_that_erases_a_trade():
+    x = pd.DataFrame({"own": True, "grid": [0, 0, 1, 1], "net": [0.2, 0.1, -0.05, -0.05],
+                      "risk": [2.0, 4.0, 2.0, 4.0], "A": 10.0})
+    s = G.slippage(x)
+    # $0.40 more per trade: 0.2 - 0.4/2 = 0 and 0.1 - 0.4/4 = 0
+    assert s["to zero, $"] == pytest.approx(0.4) and s["to zero, DATR"] == pytest.approx(0.04)
+    assert s["to made-up, $"] == pytest.approx(round(0.2 / 0.375, 2))
+
+
+def test_the_verdict_applies_the_six_pre_registered_tests():
+    years = list(range(2010, 2016))
+    v = G.verdict(_old(years))
+    assert v["passes"].iloc[:6].all() and v.loc["VERDICT", "rule"] == "PASS AS A TRADE"
+    assert v.loc["3. years where round beats made-up", "value"] == "6 of 6"
+    # round better than made-up but losing money: the run past is real, the trade is not
+    v = G.verdict(_old(years, round_wins=0.6, fake_wins=0.4))
+    assert v["passes"].iloc[:3].all() and not v["passes"].iloc[3]
+    assert v.loc["VERDICT", "rule"] == "PASS"
+    # better in only half the years: FAIL whatever the pooled numbers say
+    half = {y: (0.8 if y % 2 else 0.5) for y in years}
+    v = G.verdict(_old(years, round_wins=half, fake_wins=0.6))
+    assert not v.loc["3. years where round beats made-up", "passes"]
+    assert v.loc["VERDICT", "rule"] == "FAIL"
+    # too few years for the sign test: FAIL
+    v = G.verdict(_old(years[:3]))
+    assert v.loc["VERDICT", "rule"] == "FAIL"
+
+
+HAVE_OLD = (ROOT / "data" / "xauusd_1m_old").exists()
+
+
+@pytest.mark.skipif(not HAVE_OLD, reason="needs data/xauusd_1m_old")
+def test_the_old_years_are_the_old_folder_cut_to_where_the_first_test_began():
+    m1 = G.load("Gold", "1m old")
+    t = m1["open_time"]
+    assert t.min() >= pd.Timestamp(G.OLD_START, tz="UTC")
+    assert t.max() < pd.Timestamp(G.START, tz="UTC")
+    assert t.min() < pd.Timestamp(G.OLD_START, tz="UTC") + pd.Timedelta(days=7)
