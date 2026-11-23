@@ -46,7 +46,14 @@ EVERYTHING BELOW WAS FIXED BEFORE ANY TICK WAS MEASURED.
   there. Measured only on the touches the 1m study traded: a buy stop also triggers when the ask
   alone reaches the level, and those extra trades are not in this set.
 
-RESULT: see docs/WHAT_WORKS.md ("ROUND NUMBERS, THE REAL FILLS").
+RESULT (docs/WHAT_WORKS.md, "ROUND NUMBERS, THE REAL FILLS"): SURVIVES THE FILLS, and on
+Dukascopy's own prices. 1,194 of 1,226 touches measured (293 round). The round trade makes
++0.063R a trade with the measured slip and a $0.20 spread (+0.076 at the flat $0.20), +0.030R on
+Dukascopy's own spread; made-up levels -0.021 / -0.059. Round numbers do not fill worse: the slip
+averages $0.29 at both (median jump $0.07; 1 in 10 over $0.50). Dukascopy's spread is $0.61 at the
+trigger (median), three times the $0.20 assumed. The download: Dukascopy refuses about a quarter
+of the requests made 4 at a time (the library then fails on a non-data answer); three passes (4,
+2 and 1 at a time) fetched all 1,267 hours, 1,262 of them whole.
 """
 from __future__ import annotations
 

@@ -64,7 +64,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1491 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1499 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -1090,6 +1090,18 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   19 of 19 years; +0.08R after costs (+0.05 worst), > 0 every year; the never-
 │                        #   seen 2006 - Jul 2021 alone 16 of 16. THIN: $0.41/oz of extra slippage erases
 │                        #   it. Bigger round numbers more; levels unseen 90+ days NOTHING
+├── round_numbers_ticks.py # (2026-11-23) THE REAL FILLS of that trade's stop orders, 2024-26: Dukascopy
+│                        #   ticks (bid+ask) for every hour a touch needs, data/xauusd_ticks/YYYYmmddHH
+│                        #   .parquet (1,267 h, 324 MB; `... fetch`). Rules committed BEFORE measuring
+│                        #   (b7ce0ec, ba2e079): the trigger as MT5 makes it (a sell stop on the bid, a
+│                        #   buy stop on the ask), SLIP = how much worse that tick is than the 1m study's
+│                        #   fill (a gap not charged twice), the spread there. check_hours(): an hour
+│                        #   counts only if its bid ticks give every 1m candle's high AND low (the
+│                        #   library ends QUIETLY on an empty page; 1,262 of 1,267 whole). DUKASCOPY
+│                        #   REFUSES ~1/4 OF PARALLEL REQUESTS (the library then dies on str > float):
+│                        #   fetch 4, then 2, then 1 at a time. SURVIVES: +0.063R a trade with a $0.20
+│                        #   spread + the slip, +0.030 on Dukascopy's own $0.61 spread; made-up -0.02 /
+│                        #   -0.06. Round fills no worse (slip $0.29 at both, median jump $0.07)
 ├── fvg_magnet.py        # (2026-11-12) do OLD unfilled 4h/1D FVGs pull price back? The race to the gap's
 │                        #   CE vs a MIRROR level the same distance on the other side (+ a drift placebo:
 │                        #   the same race at random nearby times), 1:2/1:1/2:1 trades, fill depth vs a
@@ -1541,7 +1553,7 @@ tests/data/                       # committed fixtures: gold_1m_2026-10-21.csv (
                                   #   financialjuice_2026-11-06.tsv (FinancialJuice's REAL lines of the
                                   #   6 Nov jobs report with Canada's beside it, read back from the
                                   #   server's headline archive)
-examples/gold_ema_demo.py · tests/ (53 files; real-candle fixtures in tests/data/) · docs/ · data/ (cache, git-ignored)
+examples/gold_ema_demo.py · tests/ (54 files; real-candle fixtures in tests/data/) · docs/ · data/ (cache, git-ignored)
 ```
 
 ### Scenario framework (`quant/scenarios`) — versioned, composable setups
@@ -1704,7 +1716,8 @@ True absolute multi-zone partials (`zone_partials`) would need a per-trade TP-re
   data/<name>_1h/ (xagusd, copper, xptusd, xpdusd, wti, brent, natgas, gasoil, cocoa, coffee,
   sugar, cotton, soybean, ojuice; from 2010-2021 → 2026-11); 1m GOLD 2003-05 → 2024-06 in
   data/xauusd_1m_old/ (one parquet a month; thin before 2006), kept apart from data/xauusd_1m
-  (2024-07 →) so the studies that read that folder are unchanged; the economic calendar in data/news/
+  (2024-07 →) so the studies that read that folder are unchanged; gold TICKS (bid + ask) for the
+  1,267 hours round_numbers_ticks needs, in data/xauusd_ticks/ (324 MB); the economic calendar in data/news/
   (archive 2007 → 2025-04 repaired, 83k events, 5 MB in all). Fits in RAM; the challenge is
   compute, solved by the JIT engine. The alerts monitor does NOT use this cache -- it keeps its own
   few weeks of 5m bars in alerts/state/bars/.
@@ -1835,7 +1848,23 @@ THE OLD YEARS (`test_round_numbers_1m.py`, 23 Nov):
 - the old years end where the first test began, on the real folder and on a stand-in folder that
   runs past it.
 
-14 mutants, all caught. **1491 passed, 9 skipped.**
+14 mutants, all caught.
+
+THE REAL FILLS (`test_round_numbers_ticks.py`, 23 Nov):
+- on hand-built ticks a sell stop triggers on the first bid at or below the level, a buy stop on
+  the first ask at or above it, and can do so before the bid's candle;
+- the jump past the level, and the slip beyond the 1m study's fill: a gap it filled at the open is
+  not charged twice;
+- the spread at the trigger and its median before the candle, and the slip one second later;
+- touches left out and why: before the window, no ticks, no trigger;
+- the costs in R of each trade's own risk;
+- the pre-registered verdict and each way it fails: a wide spread, a big slip, in profit but not
+  above made-up, no better than made-up;
+- an hour is whole only if its bid ticks give every minute's high AND low, and a touch is left
+  out when either end of its window reaches one that is not;
+- the download writes only whole fetches and fetches nothing twice.
+
+16 mutants, all caught. **1499 passed, 9 skipped.**
 
 ## 12. Known limitations / honest caveats
 

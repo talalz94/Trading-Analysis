@@ -3471,3 +3471,51 @@ instant").
     and the hour's low were written for their mutants before the run.
   - Next, if wanted: what a stop order at a round number really fills at (an Exness demo, or tick
     data), since about 40 cents an ounce decides it. Then watch it forward.
+- **23 Nov, after the old years: round numbers, THE REAL FILLS** (the user: "yes start option 2").
+  `experiments/round_numbers_ticks.py` (`... fetch`, then `python -m experiments.round_numbers_ticks`).
+  Verdict in docs/WHAT_WORKS.md, "ROUND NUMBERS, THE REAL FILLS".
+  - TICKS: Dukascopy XAU/USD, bid + ask + volumes, every hour that a 2024-26 touch's window (2 min
+    before its candle to 10 min after) reaches: 1,267 hours, 324 MB, data/xauusd_ticks/
+    YYYYmmddHH.parquet. They come through quant.alerts.feeds' session (a 60 s timeout per request).
+  - DUKASCOPY REFUSES PARALLEL REQUESTS: about a quarter of those made 4 at a time come back
+    without data. dukascopy_python then fails on '>' between str and float, after its retries.
+    - Three passes (4, 2 and 1 at a time) fetched everything in ~30 min; one at a time, none
+      failed.
+    - The library also ends a fetch QUIETLY on an empty page. So check_hours(): an hour counts
+      only if its bid ticks give every 1m candle's high and low.
+    - 1,262 of 1,267 hours are whole. The 5 others are complete to :59:59 and differ in one minute
+      each: a tick the candle feed left out, up to $5 at 14:30 UTC on 20 Mar 2026.
+  - PRE-REGISTERED (b7ce0ec, ba2e079):
+    - the trigger as MT5 makes it (a sell stop on the bid, a buy stop on the ask);
+    - the slip beyond the price the 1m study filled at (a gap it filled at the open is not charged
+      twice);
+    - the decision: the round trade's R after its own measured costs > 0 and above made-up's, with
+      a $0.20 spread and with Dukascopy's.
+  - RESULT: SURVIVES THE FILLS and on Dukascopy's own prices.
+    - Round +0.063R a trade with a $0.20 spread + the slip, +0.030R on Dukascopy's spread.
+    - Made-up -0.021 / -0.059.
+    - Round minus made-up +0.084 / +0.088 (se 0.045).
+  - THE FILLS:
+    - The slip averages $0.29 at round AND made-up levels (median jump $0.065 / $0.08; 10.6% over
+      $0.50, 5.8% over $1).
+    - Dukascopy's spread at the trigger is $0.61 (median), $0.59 before it: it does not widen at
+      the touch.
+    - 44% of round buy stops fire on the ask before the bid's candle.
+    - The $1,000 levels slip most ($0.62) and lose there (-0.10R, 35 trades).
+  - WHY IT SURVIVES IN 2024-26 BUT MIGHT NOT EARLIER: the margin was $1.37 a trade on a median
+    $16 risk (gold's daily range $50-80). The old years' $0.41 on $5.6 would not cover a $0.29
+    slip plus a $0.61 spread. Option 3 (ticks 2006-24, ~10 h) would measure it.
+  - THE EXAMPLE: 23 Oct 2026, 4,000.
+    - The bid went from 4,000.035 (01:55:47.014) to 3,999.765 (47.116): filled 23.5 cents past.
+    - The spread was $0.54; the bid was back at 3,999.905 a second later.
+    - Still the target: +0.48R.
+  - Tests: tests/test_round_numbers_ticks.py (8) covers:
+    - a sell stop triggers on the bid, a buy stop on the ask (and can beat the bid's candle);
+    - a gap is not charged twice;
+    - the excluded touches and why;
+    - the costs in R;
+    - the verdict, each way it can fail;
+    - an hour whole only if every minute's high AND low match, from either end of a window;
+    - the download writes only whole fetches and resumes.
+    16 mutants, all caught. Four only after their test cases were added: the spread before, beating
+    made-up, the lows, and a window's second hour.

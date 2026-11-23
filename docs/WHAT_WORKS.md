@@ -27,6 +27,61 @@
 
 ---
 
+## ROUND NUMBERS, THE REAL FILLS (2026-11-23) — on Dukascopy's ticks the run past survives its real fills; round numbers do not fill worse
+
+The user: "yes start option 2". Dukascopy's ticks (bid and ask) for every hour a 2024-26 touch of
+the run-past trade needs, round and made-up: 1,267 hours, 324 MB in data/xauusd_ticks/.
+`experiments/round_numbers_ticks.py`. The rules and the decision were committed (b7ce0ec, ba2e079)
+before any tick was measured.
+
+- **What was measured, per touch:**
+  - The trigger as MT5 makes it: a sell stop on the first bid at or below the level, a buy stop on
+    the first ask at or above it.
+  - The slip: how much worse that tick is than the price the 1m study filled at.
+  - Dukascopy's spread at that tick.
+- **Coverage:** 1,194 of 1,226 touches measured (293 of 304 round). Left out:
+  - 26 buy stops whose ask was already at the level 2 minutes before the candle;
+  - 6 made-up touches in hours whose ticks missed one minute's candle high or low (1,262 of the
+    1,267 hours are whole).
+
+| 2024-26, target 0.15 DATR past, stop 0.3 back (293 / 901 trades) | round R | made-up R | round − made-up |
+|---|---|---|---|
+| flat $0.20 (the 1m study, the same trades) | +0.076 | −0.007 | +0.084 (se 0.045) |
+| a $0.20 spread + the measured slip | **+0.063** | −0.021 | +0.084 |
+| Dukascopy's own spread + the slip | **+0.030** | −0.059 | +0.088 |
+| the same, 1 second after the trigger ($0.20 / Dukascopy) | +0.066 / +0.033 | | |
+
+- **The verdict fixed before the run: it SURVIVES THE FILLS, and it SURVIVES ON DUKASCOPY'S OWN
+  PRICES.**
+- **Round numbers do not fill worse.**
+  - The slip averages $0.29 at round and at made-up levels alike.
+  - Most jumps past the level are small: median $0.065 round, $0.08 made-up.
+  - The average comes from a tail: 1 slip in 10 is over $0.50, 1 in 17 over $1.
+  - At the median risk of $17, $0.29 is 0.014R.
+- **Dukascopy's spread is wide.**
+  - $0.61 at the trigger (median), $0.59 in the 2 minutes before: three times the $0.20 the
+    studies assumed.
+  - It costs 0.045R a trade. Exness's gold spread is usually narrower; check your own.
+- **A buy stop often goes off before the bid gets there.** 44% of the round-number buy stops
+  triggered on the ask before the bid's touch candle.
+- **The $1,000 levels (3,000, 4,000) slip most:** $0.62 on average (35 trades). After costs they
+  lose (−0.10R).
+- **2024-26 has room that the old years lacked.**
+  - Its margin is $1.37 a trade beyond the $0.20 (median risk $16), because gold's daily range was
+    $50-80.
+  - The measured costs took $0.29 (the slip) plus $0.41 (Dukascopy's extra spread).
+  - In the old years (margin $0.41, median risk $5.6) the same costs would have erased it. Whether
+    they would have is option 3: ticks for 2006-24, about 10 h of download at one hour at a time.
+- **The example: the 23 Oct 2026 touch of 4,000, on ticks.**
+  - At 01:55:47.014 the bid was 4,000.035. The next tick, a tenth of a second later, was 3,999.765:
+    the sell stop filled 23.5 cents past 4,000, with the spread at $0.54.
+  - A second later the bid was back at 3,999.905.
+  - The target was still reached: +0.48R after a $0.20 spread, +0.47R on Dukascopy's.
+- **Limits:**
+  - These are Dukascopy's quotes, not your broker's.
+  - A buy stop also fires when only the ask reaches the number; those trades are not in this set.
+  - The exit's own slippage is not measured (a stop-loss is a stop order too).
+
 ## ROUND NUMBERS ON 1-MINUTE GOLD, THE OLD YEARS (2026-11-23) — out of sample, 2006–2024: it holds in every year; a real but thin edge
 
 The user: "yes run it on the older 1m data". The run-past trade of the next section, unchanged, on
@@ -972,6 +1027,11 @@ two to six percentage points — is the whole result. Nothing in the search clos
   years. +0.08R a trade after a $0.20 cost.
 - It is thin: $0.41 an ounce of extra slippage a trade erases the profit, so real fills of stop
   orders at round numbers decide whether it pays.
+- On Dukascopy's ticks for 2024-26 it survives its real fills:
+  - +0.06R a trade with a $0.20 spread;
+  - +0.03R on Dukascopy's own $0.61 spread;
+  - round numbers fill no worse than made-up prices (slip $0.29 at both).
+  - See "ROUND NUMBERS, THE REAL FILLS".
 - The safer use is the other side: a stop just past a round number is hit more often, out to at
   least 0.3 of a day's range.
 - See "ROUND NUMBERS ON 1-MINUTE GOLD, THE OLD YEARS" at the top.

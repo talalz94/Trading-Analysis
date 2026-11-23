@@ -28,14 +28,15 @@ def touch(level=100.0, side=1, entry=None, minute=0, grid=0, r=0.5, risk=3.0, st
 
 
 def test_a_sell_stop_triggers_on_the_first_bid_at_or_below_the_level():
-    # falling into 100 from above: the 10:01 candle is the touch; the bid reaches 99.93
-    tk = ticks([(0, 100.6, 100.9), (30, 100.4, 100.7), (60, 100.2, 100.5), (61, 99.93, 100.25),
-                (62, 99.9, 100.2), (63, 99.5, 99.8)])
+    # falling into 100 from above: the 10:01 candle is the touch; the bid reaches 99.93. The
+    # spread is 0.20 before the candle and wider inside it
+    tk = ticks([(0, 100.6, 100.8), (30, 100.4, 100.6), (60, 100.2, 100.7), (61, 99.93, 100.25),
+                (62, 99.9, 100.4), (63, 99.5, 100.0)])
     m = T.measure(touch(minute=1), tk).iloc[0]
     assert m["status"] == "ok" and m["lead_s"] == 0
     assert m["jump"] == pytest.approx(0.07) and m["slip"] == pytest.approx(0.07)
     assert m["spread"] == pytest.approx(0.32)
-    assert m["spread_before"] == pytest.approx(0.3)             # the ticks before the candle
+    assert m["spread_before"] == pytest.approx(0.2)             # the ticks before the candle
     assert m["slip_1s"] == pytest.approx(100 - 99.9)            # the first tick 1 s later
 
 
@@ -108,6 +109,9 @@ def test_the_verdict_is_the_pre_registered_decision():
     # round no better than made-up: not survived, whatever the costs
     v = T.verdict(_measured([0.5, -1.0], [0.5, -1.0], slip=0.0, spread=0.0))
     assert not v.loc["VERDICT: survives the fills", "passes"]
+    # in profit but no better than made-up: not survived
+    v = T.verdict(_measured([0.5, 0.5, 0.5, -1.0], [0.5], slip=0.0, spread=0.0))
+    assert v.iloc[0]["passes"] and not v.loc["VERDICT: survives the fills", "passes"]
     # only measured touches count
     bad = good.copy()
     bad.loc[bad["grid"] == 0, "status"] = "no ticks"
@@ -129,9 +133,15 @@ def test_an_hour_is_whole_only_if_its_ticks_give_every_minutes_high_and_low(tmp_
     whole[whole["t"] < T0 + pd.Timedelta(minutes=2)].to_parquet(T.hour_path(h), index=False)
     c = T.check_hours([h]).iloc[0]
     assert not c["whole"] and c["matched"] == 2 and c["candles"] == 3   # the last minute missing
-    # a touch whose window reaches that hour is left out; one an hour later is not
-    tc = pd.concat([touch(minute=5), touch(minute=65)], ignore_index=True)
-    assert list(T.not_whole(tc, T.check_hours([h]))) == [True, False]
+    # a touch whose window reaches that hour is left out -- from its start or its end -- and
+    # one an hour later is not
+    tc = pd.concat([touch(minute=5), touch(minute=-5), touch(minute=65)], ignore_index=True)
+    assert list(T.not_whole(tc, T.check_hours([h]))) == [True, True, False]
+    # every minute there, but one minute's low $0.20 short: not whole either
+    low = whole.copy()
+    low.loc[4, "bid"] = 100.6
+    low.to_parquet(T.hour_path(h), index=False)
+    assert not T.check_hours([h])["whole"].iat[0]
 
 
 def test_the_download_writes_only_whole_fetches_and_resumes(tmp_path, monkeypatch):
