@@ -325,16 +325,18 @@ def test_a_spike_is_a_price_nothing_near_it_confirms():
 
 
 def test_an_hour_agrees_when_its_minutes_reach_the_hourly_high_and_low():
-    rows = flat(120, 4000.0)
+    rows = flat(180, 4000.0)
     rows[30] = (4000.0, 4001.0, 3999.0, 4000.0)      # hour 1: its minutes reach 4001 and 3999
     rows[90] = (4000.0, 4000.5, 3999.0, 4000.0)      # hour 2: a tick missing, 4000.5 not 4001
+    rows[150] = (4000.0, 4001.0, 3999.5, 4000.0)     # hour 3: the low missing, 3999.5 not 3999
     m1 = frame(rows)
-    t = pd.date_range("2024-01-01", periods=2, freq="h", tz="UTC")
-    h1 = pd.DataFrame({"open_time": t, "open": 4000.0, "high": [4001.3, 4001.0],
-                       "low": [3999.0, 3999.0], "close": 4000.0})
+    t = pd.date_range("2024-01-01", periods=3, freq="h", tz="UTC")
+    h1 = pd.DataFrame({"open_time": t, "open": 4000.0, "high": [4001.3, 4001.0, 4001.0],
+                       "low": [3999.0, 3999.0, 3999.0], "close": 4000.0})
     ok = G.hour_agreement(m1, h1)
-    # 0.01% of 4,001 is $0.40, so 4001.3 against 4001.0 agrees; 4001.0 against 4000.5 does not
-    assert list(ok) == [True, False]
+    # 0.01% of 4,001 is $0.40, so 4001.3 against 4001.0 agrees; 4001.0 against 4000.5 does not,
+    # and neither does a low $0.50 short
+    assert list(ok) == [True, False, False]
 
 
 def _week_of_minutes(start, n, price=100.0):
@@ -425,6 +427,37 @@ def test_the_verdict_applies_the_six_pre_registered_tests():
     # too few years for the sign test: FAIL
     v = G.verdict(_old(years[:3]))
     assert v.loc["VERDICT", "rule"] == "FAIL"
+    # ahead every year but on too few trades to tell (t 1.8): FAIL on test 1 alone
+    v = G.verdict(_old(years[:5], round_wins=0.7, fake_wins=0.6, weeks=20))
+    assert not v["passes"].iloc[0] and v["passes"].iloc[1:6].all()
+    assert v.loc["VERDICT", "rule"] == "FAIL"
+    # the worst reading loses money while the candle path makes it: test 4 reads the WORST one
+    tr = _old(years)
+    worst_round = (tr["rule"] == 2) & (tr["grid"] == 0)
+    tr.loc[worst_round, "net"] = tr.loc[worst_round, "net"] - 0.25
+    v = G.verdict(tr)
+    assert not v.loc["4. pooled round R after costs, worst reading", "passes"]
+    assert v.loc["5. years where round R after costs > 0", "passes"]
+    assert v.loc["VERDICT", "rule"] == "PASS"
+    # a profit that is one big winner: test 6 takes the BEST 1% out, and then it loses
+    tr = _old(years, round_wins=0.65, fake_wins=0.4)
+    rnd = tr.index[(tr["grid"] == 0)]
+    first = tr.loc[rnd, "ev"].min()
+    tr.loc[tr["ev"] == first, "net"] = 30.0
+    v = G.verdict(tr)
+    assert v.loc["4. pooled round R after costs, worst reading", "passes"]
+    assert not v.loc["6. pooled round R, best 1% taken out", "passes"]
+
+
+def test_the_old_years_stop_where_the_first_test_began(monkeypatch):
+    # a stand-in folder running past Jul 2024: the old years must still end there
+    t = pd.date_range("2005-06-01", "2025-06-01", freq="7D", tz="UTC")
+    fake = pd.DataFrame({"open_time": t, "open": 100.0, "high": 101.0, "low": 99.0,
+                         "close": 100.0})
+    monkeypatch.setattr(G, "_folder", lambda key: fake.copy())
+    m = G.load("Gold", "1m old")
+    assert m["open_time"].min() >= pd.Timestamp(G.OLD_START, tz="UTC")
+    assert m["open_time"].max() < pd.Timestamp(G.START, tz="UTC")
 
 
 HAVE_OLD = (ROOT / "data" / "xauusd_1m_old").exists()

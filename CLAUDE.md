@@ -64,7 +64,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1482 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1491 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -1081,6 +1081,15 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   10 quarters; the years before the same); after costs +0.09R a trade on 1m (1:1
 │                        #   +0.14-0.18). EURUSD the same; BTC, USDJPY, Nasdaq not; the currencies
 │                        #   +0.03-0.04 (se 0.05). The months the idea came from: a LEAD, not an edge
+│                        #   THE OLD YEARS (`... old`; `... quality` = the data check): Dukascopy 1m gold
+│                        #   in data/xauusd_1m_old (NOT data/xauusd_1m: break_retest and level_bounce load
+│                        #   gold there from May 2024, so May-Jun 2024 in it would change them). Rules,
+│                        #   data check and six pass/fail tests committed BEFORE the run (4fd3a1b). The
+│                        #   check keeps 2006 - Jun 2024 (2003-05 thin: 48/60/80% of a week's candles).
+│                        #   PASS AS A TRADE: 74.7% vs 67.4% (1,543 / 5,344), +0.11R over made-up (t 5.8),
+│                        #   19 of 19 years; +0.08R after costs (+0.05 worst), > 0 every year; the never-
+│                        #   seen 2006 - Jul 2021 alone 16 of 16. THIN: $0.41/oz of extra slippage erases
+│                        #   it. Bigger round numbers more; levels unseen 90+ days NOTHING
 ├── fvg_magnet.py        # (2026-11-12) do OLD unfilled 4h/1D FVGs pull price back? The race to the gap's
 │                        #   CE vs a MIRROR level the same distance on the other side (+ a drift placebo:
 │                        #   the same race at random nearby times), 1:2/1:1/2:1 trades, fill depth vs a
@@ -1693,7 +1702,9 @@ True absolute multi-zone partials (`zone_partials`) would need a per-trade TP-re
   1m 2021-12 → 2026-09 in data/nas100_1m/ (1.65M bars); HOURLY gold + 11 FX pairs 2005 → 2026-11 in
   data/<pair>_1h/ (one parquet a year) and BTC 1h 2017-08 → in the cache; HOURLY commodities in
   data/<name>_1h/ (xagusd, copper, xptusd, xpdusd, wti, brent, natgas, gasoil, cocoa, coffee,
-  sugar, cotton, soybean, ojuice; from 2010-2021 → 2026-11); the economic calendar in data/news/
+  sugar, cotton, soybean, ojuice; from 2010-2021 → 2026-11); 1m GOLD 2003-05 → 2024-06 in
+  data/xauusd_1m_old/ (one parquet a month; thin before 2006), kept apart from data/xauusd_1m
+  (2024-07 →) so the studies that read that folder are unchanged; the economic calendar in data/news/
   (archive 2007 → 2025-04 repaired, 83k events, 5 MB in all). Fits in RAM; the challenge is
   compute, solved by the JIT engine. The alerts monitor does NOT use this cache -- it keeps its own
   few weeks of 5m bars in alerts/state/bars/.
@@ -1811,7 +1822,20 @@ ROUND NUMBERS ON 1-MINUTE GOLD (`test_round_numbers_1m.py`, 23 Nov):
 - on real data: the 5m candles are the 1m ones added up, the years before end where the 1m data
   starts, and the docs' example trade.
 
-21 mutants, all caught. **1482 passed, 9 skipped.**
+21 mutants, all caught.
+
+THE OLD YEARS (`test_round_numbers_1m.py`, 23 Nov):
+- a spike is a price nothing near it confirms (a move the next closes follow is not one);
+- an hour agrees only when its minutes reach BOTH the hourly high and low, within $0.05 or 0.01%;
+- quality() counts coverage and agreement per year, and the window starts after the last year
+  that fails;
+- the year table, and the slippage that erases a trade (extra cost / mean of 1/risk);
+- each of the six pre-registered tests failing on its own: t below 2, too few years for the sign
+  test, the worst reading losing money, a profit that is one big winner;
+- the old years end where the first test began, on the real folder and on a stand-in folder that
+  runs past it.
+
+14 mutants, all caught. **1491 passed, 9 skipped.**
 
 ## 12. Known limitations / honest caveats
 

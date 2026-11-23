@@ -59,6 +59,11 @@ RESULT (docs/WHAT_WORKS.md, "ROUND NUMBERS ON 1-MINUTE GOLD"):
   - Not everywhere: EUR/USD shows it too (+0.11R over made-up); BTC, USD/JPY and Nasdaq do not.
     Gold in euros and yen: +0.03 / +0.04 (se 0.05).
   - A lead, not an edge: the 1m candles are the period the idea came from.
+  - THE OLD YEARS (out of sample, Jan 2006 - Jun 2024, rules fixed before the run): PASS AS A TRADE,
+    all six tests. Round 74.7% against made-up 67.4% (1,543 / 5,344 trades), +0.11R (t 5.8), in
+    19 of 19 years; +0.08R a trade after costs (+0.05 in the worst reading), positive every year.
+    Thin: $0.41 an ounce of extra slippage a trade erases it ($0.26 in the worst reading). Bigger
+    round numbers show more; levels unseen for 90+ days show nothing.
 
 THE OLD YEARS -- the out-of-sample test. Everything below was FIXED BEFORE THE RUN (23 Nov 2026,
 before any trade was run on those years). The user: "yes run it on the older 1m data".
@@ -522,6 +527,7 @@ def quarter_table(tr: pd.DataFrame, rules=(3, 1, 2), min_n: int = 5,
 
 SCOPES = {"1m gold": ("1m", ("Gold",)), "5m gold, same dates": ("5m", ("Gold",)),
           "5m gold, the years before": ("5m before", ("Gold",)),
+          "1m gold, the old years": ("1m old", ("Gold",)),
           "1m, gold + the other four": ("1m", ("Gold",) + OTHERS)}
 
 
@@ -607,8 +613,9 @@ QUALITY = dict(coverage=0.90, agree=0.99, spikes=10)   # a year's data is used o
 SPIKE_ATR, SPIKE_SPAN = 0.5, 5        # a spike: this many DATR beyond every close this many either side
 AGREE_TOL = (0.05, 1e-4)              # dollars, or this share of the price, whichever is larger
 MIN_YEAR_TRADES = 20                  # a year counts in the by-year tests with this many round trades
-PERIODS = {"2003-04": (2003, 2004), "2005-09": (2005, 2009), "2010-14": (2010, 2014),
-           "2015-19": (2015, 2019), "2020-24": (2020, 2024)}
+# five-year blocks (a label only: 2003-05 hold no candles the data check let through)
+PERIODS = {"2006-09": (2003, 2009), "2010-14": (2010, 2014), "2015-19": (2015, 2019),
+           "2020-24": (2020, 2024)}
 # THE DATA CHECK'S ANSWER (quality(), 23 Nov 2026, before any trade was run on the old years):
 # 2003-2005 are thin -- a median week holds 48% / 60% / 80% of a 2025 week's candles -- and every
 # year from 2006 passes all three tests (coverage 0.95-1.05, agreement >= 99.97%, <= 2 spikes)
@@ -845,6 +852,9 @@ class Gold1m:
 
     def old_decided(self):
         return decided_table(self.old)
+
+    def old_survivors(self):
+        return survivor_table(self.old).loc[["1m gold, the old years"]]
 
     def old_how_far(self):
         return how_far_table(self.old_hf, bases=("1m old",))

@@ -3419,3 +3419,55 @@ instant").
     `experiments.dukascopy_1m`). 2015 to Jul 2021 is a period no round-number study has seen finer
     than hourly: the out-of-sample test. Aug 2021 to Jun 2024 on 1m settles the reading there. Then
     watch it forward.
+- **23 Nov, last: round numbers on 1-minute gold, THE OLD YEARS** (the user: "yes run it on the older
+  1m data"). `experiments/round_numbers_1m.py` (`python -m experiments.round_numbers_1m old`;
+  `... quality` = the data check). Verdict in docs/WHAT_WORKS.md, "ROUND NUMBERS ON 1-MINUTE GOLD,
+  THE OLD YEARS".
+  - DATA: Dukascopy 1m gold, 2003-05 to 2024-06, one parquet a month in data/xauusd_1m_old (254
+    files, ~4 s a month). Gold begins in May 2003; Jan-Apr 2003 came back empty and were deleted.
+    - NOT data/xauusd_1m: break_retest (DATA_START 2024-05-01) and level_bounce load gold there
+      from May 2024 to warm up their lines. May-Jun 2024 in that folder would have changed their
+      gold results. That folder still holds Jul 2024 on, exactly as before.
+  - PRE-REGISTERED: the rules, the data check and six pass/fail tests were committed as 4fd3a1b
+    before any trade was run on those years.
+  - THE DATA CHECK, quality():
+    - (a) median week >= 90% of a 2025 week's candles;
+    - (b) >= 99% of hours agreeing with data/xauusd_1h, high and low within $0.05 or 0.01%;
+    - (c) <= 10 one-minute spikes, i.e. a high or low 0.5 DATR beyond every close within 5 candles.
+    - 2003 / 2004 / 2005 hold 48 / 60 / 80% of a week's candles (Dukascopy writes no candle for a
+      minute without a tick). From 2006 every year passes: coverage 0.95-1.05, agreement >= 99.97%,
+      at most 2 spikes. So the window is Jan 2006 to Jun 2024; quality_old.csv in the results.
+  - RESULT: PASS AS A TRADE, all six tests (stop 0.3 back, the candle path).
+    - 74.7% won vs 67.4% (1,543 / 5,344 trades), +0.110R over made-up (t 5.8).
+    - Round ahead of made-up in 19 of 19 years.
+    - After costs +0.081R a trade (+0.050 in the worst reading), > 0 in 19 of 19 years.
+    - +0.076R with the best 1% of trades taken out.
+  - THE NEVER-SEEN STRETCH, Jan 2006 - Jul 2021 (Aug 2021 on was in the 5m data the idea came from):
+    +0.11R over made-up, 16 of 16 years, +0.08R after costs.
+  - THIN: $0.41 an ounce of extra slippage a trade erases it ($0.26 worst), on a median risk of
+    $5.58, so the break-even total cost is ~$0.60. By year the margin ranges from $0.05 (2010, 2016)
+    to $1.14 (2023).
+  - PATTERN:
+    - Bigger round numbers show more: $50 +0.06, $100 +0.15, $500 +0.28 (46 trades), $1,000 +0.15.
+    - Levels unseen for 90+ days show NOTHING (+0.01, 139 trades): the ordinary round number, not
+      the long-awaited one.
+    - Both sides. 7 of 8 step x side cells beat made-up in both halves (chance 2).
+    - The extra run grows out to 0.3 DATR: +9.6 points there.
+  - THE EXAMPLE, chosen by a rule before its result was seen (gold's first $1,000):
+    - 14 Mar 2008 14:00 UTC, DATR $15.09: the buy stop at 1,000.00 filled.
+    - Target 1,002.26 reached at 14:02 (high 1,003.18): +0.5R, +0.46 after costs.
+  - The period blocks' first label reads 2006-09 (a label only: 2003-05 failed the data check).
+  - Tests: tests/test_round_numbers_1m.py, now 24. The 9 new ones cover:
+    - a spike is a price nothing near it confirms;
+    - an hour agrees only when its minutes reach BOTH the hourly high and low;
+    - quality() counts coverage and agreement per year;
+    - the window starts after the last failing year;
+    - the year table; the slippage that erases a trade;
+    - each of the six verdict tests failing on its own;
+    - the old years cut where the first test began, on the real folder and on a stand-in folder
+      that runs past it.
+    14 mutants, all caught. The cut was caught only after the stand-in-folder test was added: on
+    the real folder it changes no row. The cases for test 1's t, test 4's reading, test 6's trim
+    and the hour's low were written for their mutants before the run.
+  - Next, if wanted: what a stop order at a round number really fills at (an Exness demo, or tick
+    data), since about 40 cents an ounce decides it. Then watch it forward.

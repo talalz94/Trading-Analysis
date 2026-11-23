@@ -27,6 +27,87 @@
 
 ---
 
+## ROUND NUMBERS ON 1-MINUTE GOLD, THE OLD YEARS (2026-11-23) — out of sample, 2006–2024: it holds in every year; a real but thin edge
+
+The user: "yes run it on the older 1m data". The run-past trade of the next section, unchanged, on
+Dukascopy's 1-minute gold from Jan 2006 to Jun 2024. `experiments/round_numbers_1m.py`
+(`python -m experiments.round_numbers_1m old`).
+
+- **Fixed before the run, and committed (4fd3a1b) before any trade was run on those years:**
+  - Which years, from the data alone:
+    - a year's median week must hold at least 90% of a 2025 week's candles;
+    - at least 99% of its hours must agree with Dukascopy's hourly file;
+    - it may have at most 10 one-minute spikes.
+    - 2003-2005 fail (48 / 60 / 80% of a week's candles). Every year from 2006 passes.
+  - The trade, levels, made-up levels, $0.20 cost and five readings exactly as in 09a6353.
+  - Six pass/fail tests, listed below.
+- **What "out of sample" means here:**
+  - Jan 2006 – Jul 2021 had never been measured finer than hourly. Aug 2021 – Jun 2024 is where
+    the run past was first seen, on 5m candles.
+  - The trade's profit on 1-minute candles had been measured on none of these years.
+  - The hourly study had hinted at the direction on all of them: round ahead of made-up, 33% vs
+    29% wins. But there the fill candle decided most trades.
+  - **The never-seen stretch alone, Jan 2006 – Jul 2021, passes too:**
+    - 74.9% won vs 67.4% (1,262 / 4,363 trades), +0.11R over made-up (se 0.021);
+    - round ahead of made-up in 16 of 16 years, and in profit in all 16;
+    - +0.08R a trade after costs (+0.06 in the worst reading).
+  - Aug 2021 – Jun 2024 alone: +0.09R over made-up (se 0.042); +0.08R after costs (+0.02 worst).
+- **The candles are in data/xauusd_1m_old, not data/xauusd_1m.** Two other studies load gold there
+  from May 2024, so May–Jun 2024 in that folder would have changed their results.
+
+| target 0.15 DATR past, stop 0.3 back, 2006 – Jun 2024 | round | made-up |
+|---|---|---|
+| won (trades) | **74.7% (1,543)** | **67.4% (5,344)** |
+| R a trade after the $0.20 cost, candle path / worst reading | **+0.081 / +0.050** | −0.029 / −0.052 |
+| round − made-up, R | +0.110 (se 0.019, t 5.8) | |
+| years round beats made-up | **19 of 19** | |
+| years round makes money after costs, candle path / worst | 19 / 15 of 19 | |
+| round − made-up in 2006-09 / 2010-14 / 2015-19 / 2020-24 | +0.15 / +0.09 / +0.11 / +0.11 | |
+| round R after costs, the same periods (candle path) | +0.13 / +0.07 / +0.04 / +0.09 | |
+| 1:1 (stop 0.15 back): won; R, candle path → worst | 60.0% vs 51.9%; +0.12 → +0.01 | |
+
+- **The six tests fixed before the run: all pass. Verdict: PASS AS A TRADE.**
+  1. Pooled round − made-up: +0.110R, t = 5.8 (needs ≥ 2).
+  2. Best / worst reading: +0.109 / +0.102 (both > 0).
+  3. Round beats made-up in 19 of 19 years (sign test p < 0.001).
+  4. Pooled R after costs, worst reading: +0.050 (> 0).
+  5. R after costs > 0 in 19 of 19 years (candle path).
+  6. Pooled R with the best 1% of trades taken out: +0.076 (> 0).
+- **Also:**
+  - Both halves: +0.12 / +0.10 (split Feb 2015).
+  - Both sides: a sell (falling into the number) +0.12, a buy +0.10.
+  - 7 of 8 cells (step × side) beat made-up in both halves; chance is 2. Six of them also make
+    money in both.
+- **Bigger round numbers show more.** Over made-up: $50 levels +0.06R, $100 +0.15, $500 +0.28 (46
+  trades), $1,000 +0.15 (48).
+- **Not freshness.** Levels unseen for 90+ days show nothing: +0.01R on 139 trades. Price runs
+  through the ordinary, much-traded round number, not the long-awaited one. That is the opposite of
+  the idea this research began with.
+- **The reading barely matters:** it changes 2% of the trades with the stop 0.3 back, 6% at 1:1.
+- **How far past (described, not tested):**
+  - Before price comes 0.3 DATR back, it reaches 0.05 / 0.1 / 0.15 / 0.2 / 0.3 DATR past the number
+    +2.4 / +5.6 / +7.3 / +9.1 / +9.6 points more often than past a made-up price (se about 1).
+  - So a stop within 0.3 DATR beyond a round number is hit about 10 points more often.
+- **But the edge is THIN:**
+  - The profit is $0.41 an ounce a trade (0.024 DATR) on a median risk of $5.58, on the candle path;
+    $0.26 in the worst reading.
+  - That much extra slippage or spread per round trip, on top of the $0.20 counted, erases it. The
+    break-even total cost is about $0.60 (path) or $0.46 (worst).
+  - Retail gold spreads in the 2000s were wider than today's $0.20.
+  - A stop order at a round number may fill worse than the number, exactly when price runs through
+    it.
+  - By year, the margin ranges from $0.05 (2010, 2016) to $1.14 (2023).
+- **About 83 round-number trades a year** (1.6 a week).
+- **The example, picked by a rule before its result was seen (gold's first touch of $1,000):**
+  - 14 Mar 2008, DATR $15.09. The 13:59 high was 999.60.
+  - At 14:00 UTC the buy stop at 1,000.00 filled. Target 1,002.26, stop 995.47.
+  - At 14:02 price reached 1,003.18: +0.5R, +0.46R after costs, every reading alike.
+- **Verdict:**
+  - The first round-number idea here to pass a test fixed before the run.
+  - With 2024-26 that makes 20 years, with round ahead of made-up in every one.
+  - But the edge is about 40 cents an ounce a trade. Before any real money, measure what a stop
+    order at a round number actually fills at on a demo account: slippage of that size decides it.
+
 ## ROUND NUMBERS ON 1-MINUTE GOLD (2026-11-23) — the run past a round number holds on clean candles and pays a little; a lead, on the years it was found in
 
 The user: "yes run the 1m gold test". That is the run-past trade of the next section, on gold's
@@ -101,6 +182,8 @@ decide the result. `experiments/round_numbers_1m.py`.
   1m candles before Jul 2024 (Dukascopy has them back to 2003). Before Aug 2021 no round-number
   study has measured finer than hourly; from then on, 1m would settle the reading. Then watch it
   forward.
+  - Done the same day (the section above): out of sample 2006-2024 it passed all six tests fixed
+    before the run, in 19 of 19 years. It is real, but thin.
 
 ## ROUND NUMBERS, MORE WAYS (2026-11-23) — price runs PAST a round number; no bounce on commodities; no breakout filter
 
@@ -846,8 +929,7 @@ two to six percentage points — is the whole result. Nothing in the search clos
 | **Reversion to the New York open** (Nasdaq 100 1m, JJ Simon's "fair pricing theory") | ✗ no bias | Toward-the-open metronome -0.080R vs away +0.009R forward; his displacement/structure entries = the metronome; -0.08R a trade after NQ costs, negative every year 2022-26 |
 | **Old 4h / daily FVGs as magnets** (hunting unfilled gaps; with a US news catalyst; 9 markets 2021-26) | ✗ no pull | Reached first 0.47-0.50 of the time against a made-up level the same distance away on the other side; a release changes nothing (0.487 vs 0.501 without); once touched they fill no deeper than a same-size made-up band |
 | **Round numbers as bounce levels** (gold 50-1,000, BTC 1k-10k, FX big figures; reached for the first time in 90+ days or not; falling or rising into them; quick 0.3-DATR bounce with a 0.15 margin; 5m 2021-26 + 1h 2005-26, 12 markets) | ✗ no better than a made-up price | 47-50% won at round vs 48-50% at the same grid moved 3/8 of a step; survivors at chance (20 of 66 vs 16.5). Gold only: at fresh round numbers 50-57% vs 37-39% (a pause, not a bounce) but -0.04R after costs over 20 years. As a TP a fresh round number is reached first LESS often (47.6% vs 55.0%) |
-| **Round numbers, more ways** (14 commodities hourly; gold in 7 other currencies as a placebo; the close through; going with the touch; as a breakout filter) | ✗ nothing that pays (but see 1m gold, the next row) | Commodity bounce 43.8% vs 43.0% (the fixed prediction fails); gold in other currencies nothing, so gold's dollar pause is real but still breaks even. Price runs 0.15 DATR PAST a touched round number more often (14/14 commodities, 7/7 5m markets, 3/7 placebo currencies), but the with-the-move trade is +0.03R on gold 5m and negative elsewhere; a breakout filter at fresh round levels +0.12R (se 0.10) |
-| **Round numbers on 1-minute gold** (the run-past trade where the fill candle no longer decides; 5 readings; the 5m years before; gold in euros and yen; BTC, EUR/USD, USD/JPY, Nasdaq on 1m) | ? a lead, not an edge | Round beats made-up by +0.09R under every reading, 9 of 10 quarters, and the same gap on 5m in 2021-24; the trade makes +0.09R after costs on 1m (2024-26). But it is the period the idea came from, EUR/USD shares it while BTC, USD/JPY and Nasdaq do not, and gold in euros / yen shows +0.03 / +0.04 (se 0.05) |
+| **Round numbers, more ways** (14 commodities hourly; gold in 7 other currencies as a placebo; the close through; going with the touch; as a breakout filter) | ✗ nothing that pays (but see ✓: going with the touch on 1m gold passed out of sample) | Commodity bounce 43.8% vs 43.0% (the fixed prediction fails); gold in other currencies nothing, so gold's dollar pause is real but still breaks even. Price runs 0.15 DATR PAST a touched round number more often (14/14 commodities, 7/7 5m markets, 3/7 placebo currencies), but the with-the-move trade is +0.03R on gold 5m and negative elsewhere; a breakout filter at fresh round levels +0.12R (se 0.10) |
 | **Level bounce on 1m** (limit order AT a swing low / pullback / S/R / trendline / yesterday's low, tight stop, 3-10R, with or early in HH-HL structure; BTC, gold, Nasdaq, EURUSD, USDJPY) | ✗ worse than random timing | -0.04 to -0.14R a trade BEFORE costs on all 5 markets; random entries with the same stops/targets +0.02 to +0.15; exact swing points and yesterday's levels worse than a price 1.5 ATR away; a 0.15-ATR stop pays ~1.1R a trade in costs; every market's best train pick negative once its best 10 trades are removed |
 | **News blackout** (no new trade 30 min either side of USD critical news), trendline strategy | ✗ no effect | 11 of 1,194 trades touched; +0.023R/trade train, -0.007 forward, t 0.93 |
 | **Reversion to the pre-news price on 8:30 news days** (his "A+" setup) | ✗ | -0.091R a trade, -0.035R even before costs; news days no better than quiet days; his entries = the metronome |
@@ -880,7 +962,20 @@ two to six percentage points — is the whole result. Nothing in the search clos
 | **Breakeven at 1-1.5R with a 3R target** | +0.0095R over a plain 3R target, the best simple exit change. Needed an engine fix: a TakeProfit closing 0% was silently inert. |
 | **Smaller position size** | The ONLY risk control that works. 1% → 0.25% risk leaves `expR` identical and divides drawdown by the same factor — it buys nothing you couldn't get by trading smaller. |
 
-## ✓ The one positive, actionable rule found
+## ✓ The positive, actionable rules found
+
+**Once gold touches a round number, it runs past it (1-minute candles, 2026-11-23).**
+- Going with the touch made money in every year, in a test fixed before the run on 2006-2024:
+  - a stop order AT the number;
+  - target 0.15 of a day's range beyond it, stop 0.3 back.
+- Results: 74.7% won against 67.4% at made-up prices, +0.11R a trade over them (t 5.8), 19 of 19
+  years. +0.08R a trade after a $0.20 cost.
+- It is thin: $0.41 an ounce of extra slippage a trade erases the profit, so real fills of stop
+  orders at round numbers decide whether it pays.
+- The safer use is the other side: a stop just past a round number is hit more often, out to at
+  least 0.3 of a day's range.
+- See "ROUND NUMBERS ON 1-MINUTE GOLD, THE OLD YEARS" at the top.
+
 
 **Chart patterns predict EXPANSION, not direction — and this is the one pattern finding that survived.** Forward 20-bar range after a confirmed shape, against a shuffled null sitting at **0.97** (i.e. no expansion, exactly as it must): `triple_bottom` **1.42**, `triple_top` 1.25, `symmetrical_triangle` 1.22, `head_shoulders` 1.21, `inverse_head_shoulders` 1.18. Previously reported as 9-32% on the superseded detector; removing the hindsight de-duplication made it **larger**, which fits the mechanism — the old path kept shapes selected after the fact and diluted the effect. It survives in PRICE terms as well as ATR units, so it is not the denominator trap. The effect is 0.17-0.36% over 20 bars against a 0.007% spread, **10-25x the cost floor** — unusually for this project, cost is not what stops it. The **sub-50% hit rate** is: exploiting expansion without direction needs a wide target, and phase 14 shows every such configuration collapsing to about -1.0 once the best 5 trades of ~45 are removed. Useful as a **risk signal** — size down, widen stops, expect a move — not as a trade.
 
