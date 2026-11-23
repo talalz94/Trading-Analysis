@@ -3308,3 +3308,59 @@ instant").
   - Next, if the user wants it: an alert note when gold reaches a round number unseen for 90+
     days (a "pause zone" note, not a trade). Or test the pause as a filter: skip breakout entries
     INTO a fresh gold round number.
+- **23 Nov: round numbers, more ways** (the user: "do more analysis and find more creative ways to
+  make it work on different commodities", and yes to testing gold's pause as a breakout filter).
+  `experiments/round_numbers_more.py`; verdict in docs/WHAT_WORKS.md, "ROUND NUMBERS, MORE WAYS".
+  - DATA: hourly Dukascopy candles for 14 commodities into data/<name>_1h/, one parquet a year
+    (`python -m experiments.round_numbers_more fetch`). Start dates:
+    - silver 2014-07; Brent 2010-12; WTI 2011-11; copper 2012-03; natural gas 2012-06;
+    - gasoil and the softs 2017-10..12; palladium 2021-07; platinum 2021-11.
+    - Dukascopy has nothing earlier: XPT/XPD returned 0 bars for every year before 2021.
+    - The softs trade ~10 h a day, so their daily opens gap.
+  - ROUND STEPS for any market = {0.5, 1, 5, 10} x 10^(k-1) for each power of ten k its 1st-99th
+    percentile closes span. Gold gets 5-1,000 that way, and the first study's results stand under it.
+  - GOLD IN OTHER CURRENCIES as the placebo: XAU/USD divided by EURUSD / GBPUSD / AUDUSD / NZDUSD,
+    or multiplied by USDJPY / USDCHF / USDCAD, candle by candle. The high and low are taken at the
+    pair's mid-candle price, clamped to the body.
+    - It shows nothing at its round numbers: the bounce -0.04R (se 0.03); the run past 3 of 7.
+    - So gold's dollar pause is not something the method makes.
+  - RESULT:
+    - Commodity bounce: no. The prediction fixed before the run failed (43.8% vs 43.0%).
+    - Metals and energy lean gold's way, 46.2% vs 42.3%; softs the other way. Post hoc, a lead
+      only.
+    - What replicated everywhere is the RUN PAST: once a round number is touched, price goes 0.15
+      DATR past it more often than past a made-up price.
+      - 14 of 14 commodities, 7 of 7 5m markets.
+      - An order AT the number loses more often: commodities 28.7% vs 30.7%, t 3.9.
+    - Going with the touch pays only on gold 5m: +0.03R, 547 trades, not significant.
+    - So the use is where NOT to put a stop: just past a round number.
+    - The fresh-round-number target is reached less often (commodities 46.3% vs 51.4%).
+    - The breakout filter: SKIP +0.12R (se 0.10); take profit before the level +0.07R (se 0.08).
+      Nothing reliable.
+    - The 4h early break on commodities: +0.01R after costs, but +0.16R over its placebo (t 2.0).
+  - THE EXAMPLE (gold 5m, 23 Oct 2026): it fell to 4,000 at 01:55 and ran to 3,986.5 (0.18 DATR
+    past). It was back above 4,013 by 02:10 and reached 4,028. A $12 stop under 4,000 went first.
+  - SOYBEANS' -132R: a fill at a gap open just inside the stop left a 0.02-cent risk, so its cost
+    in R exploded. Bounce fills with risk under 0.1 DATR are left out of every R (MIN_RISK): 365 of
+    139,750, round and made-up alike. Win rates are unaffected.
+  - HOURLY CANDLES CANNOT JUDGE THE RUN TRADE'S OWN R. The touch candle usually also reaches a stop
+    0.15 DATR back, and the pessimistic fill-candle rule counts that as a loss: 8-12% won at 1:1.
+    Round minus made-up is still fair, because the rule is the same for both. 5m judges the R.
+  - The first study's events_for / trades_for / tp_races take steps=, split= and cost= now. Every
+    old call is unchanged: its 14 tests pass, and gold's 5m and 1h main trades re-run to the saved
+    ones exactly (3,554 and 8,402). trades_for also records each trade's risk.
+  - The breakout trades are re-run on the studies' own candles, checked candle by candle (each
+    entry = that candle's close, BTC read from its cache file). The re-run reproduces the 5m study's
+    +0.19R a trade on 4h lines.
+  - Tests: tests/test_round_numbers_more.py (11) covers:
+    - round steps per market, and the first study taking another market's steps and split;
+    - gold converted candle by candle (the body clamp);
+    - the close through and the trade from it;
+    - what lies ahead of a breakout: the nearest level of each kind, freshness, the entry candle
+      counted as a visit, censoring, causal by truncation;
+    - the cut and skip rules;
+    - the run trade's fills (at the open beyond the level, none past the target, the fill
+      candle's stop and close rules, the mirror).
+    18 mutants, all caught.
+  - Next, if wanted: an alert note "this stop sits just past a round number". Or test the run past
+    on 1m gold (2024-26 in data/xauusd_1m), where the fill candle no longer decides the trade.

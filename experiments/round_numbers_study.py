@@ -380,14 +380,17 @@ def placebo_k(t: np.ndarray, k: np.ndarray, rng, lo_days=1.0, hi_days=30.0) -> n
     return np.clip(np.searchsorted(t, when, side="left"), 1, len(t) - 2).astype(np.int64)
 
 
-def events_for(name: str, df: pd.DataFrame, margin: float, base: str = "5m") -> pd.DataFrame:
+def events_for(name: str, df: pd.DataFrame, margin: float, base: str = "5m",
+               steps: Optional[tuple] = None, split: Optional[str] = None) -> pd.DataFrame:
     """The approaches to every real and fake level of every grid, where the grid's step is at
-    least SPACING DATR."""
+    least SPACING DATR. steps / split override the market's own (other markets: see
+    experiments/round_numbers_more.py)."""
+    steps = steps or steps_of(name)
     A = df["A"].to_numpy(float)
     lo, hi = df["low"].min(), df["high"].max()
     t = df["open_time"].astype("int64").to_numpy()
     parts = []
-    for S in steps_of(name):
+    for S in steps:
         for g, phase in enumerate((0.0,) + FAKE):
             ev = approaches(df, grid(lo, hi, S, phase), margin)
             if ev.empty:
@@ -400,10 +403,10 @@ def events_for(name: str, df: pd.DataFrame, margin: float, base: str = "5m") -> 
         return pd.DataFrame()
     ev = pd.concat(parts, ignore_index=True)
     ev["market"], ev["margin"] = name, margin
-    ev["cls"] = np.where(ev["grid"] == 0, level_class(ev["level"], steps_of(name)), 0.0)
+    ev["cls"] = np.where(ev["grid"] == 0, level_class(ev["level"], steps), 0.0)
     ev["A"] = A[ev["k"].to_numpy()]
     ev["t_ns"] = t[ev["k"].to_numpy()]
-    split = SPLIT["1h BTC"] if (base == "1h" and name == "BTC") else SPLIT[base]
+    split = split or (SPLIT["1h BTC"] if (base == "1h" and name == "BTC") else SPLIT[base])
     ev["half"] = np.where(ev["t_ns"] < pd.Timestamp(split, tz="UTC").value, "train", "fwd")
     ev["bucket"] = bucket(ev["days"], ev["lb"])
     for k, v in fresh_flags(ev["days"], ev["lb"]).items():
@@ -414,12 +417,15 @@ def events_for(name: str, df: pd.DataFrame, margin: float, base: str = "5m") -> 
 
 
 def trades_for(name: str, df: pd.DataFrame, ev: pd.DataFrame, base: str = "5m",
-               settings: Optional[List[dict]] = None, seed: int = 0) -> pd.DataFrame:
+               settings: Optional[List[dict]] = None, seed: int = 0,
+               cost=None) -> pd.DataFrame:
     """Every setting's quick bounce trade on every approach of one margin, with its placebos.
-    One row per (approach, stop, target) that filled."""
+    One row per (approach, stop, target) that filled. cost = price -> one round trip in price
+    (default: the market's own)."""
     from experiments.htf_break_study import _trade
     if ev.empty:
         return pd.DataFrame()
+    cost = cost or (lambda price: cost_of(name, price, base))
     o, h, l, c = (df[x].to_numpy(float) for x in ("open", "high", "low", "close"))
     A = df["A"].to_numpy(float)
     t = df["open_time"].astype("int64").to_numpy()
@@ -438,10 +444,10 @@ def trades_for(name: str, df: pd.DataFrame, ev: pd.DataFrame, base: str = "5m",
             if settings is not None and dict(margin=margin, stop=stop, target=target) not in settings:
                 continue
             f, e, rk, r, x, amb = _quick(o, h, l, c, k, L, side, a, margin, stop, target, horizon)
-            cost = cost_of(name, np.where(f, e, c[k]), base) / np.where(f, rk, 1.0)
+            cost_r = cost(np.where(f, e, c[k])) / np.where(f, rk, 1.0)
             out = pd.DataFrame({"ev": np.where(f)[0], "stop": stop, "target": target,
-                                "r": r[f], "cost_r": cost[f], "amb": amb[f],
-                                "bars": (x - k)[f]})
+                                "r": r[f], "cost_r": cost_r[f], "amb": amb[f],
+                                "bars": (x - k)[f], "risk": rk[f]})
             # the placebos: the same side, risk and reward in DATR, from a random close 1-30 days
             # after the approach (real levels only: a fake level's placebo is the same thing)
             pl = np.full((PLACEBOS, len(k)), np.nan)
@@ -452,7 +458,7 @@ def trades_for(name: str, df: pd.DataFrame, ev: pd.DataFrame, base: str = "5m",
                 d_s = (margin + stop) * aq
                 d_t = target * aq
                 _, rq, _ = _trade(o, h, l, c, kk, c[kk], side[sel], d_t, d_s, horizon)
-                pl[qi, sel] = rq - cost_of(name, c[kk], base) / d_s
+                pl[qi, sel] = rq - cost(c[kk]) / d_s
             out["placebo_r"] = np.nanmean(pl[:, f], axis=0) if real.any() else np.nan
             rows.append(out)
     tr = pd.concat(rows, ignore_index=True)
@@ -504,9 +510,12 @@ def turns(name: str, df: pd.DataFrame, base: str = "5m") -> pd.DataFrame:
 # ═════════════════════════════════════════════════════════════════════════════════════════════
 # 3. THE TAKE-PROFIT RACE
 # ═════════════════════════════════════════════════════════════════════════════════════════════
-def tp_races(name: str, df: pd.DataFrame, base: str = "5m") -> pd.DataFrame:
+def tp_races(name: str, df: pd.DataFrame, base: str = "5m", steps: Optional[tuple] = None,
+             split: Optional[str] = None, cost=None) -> pd.DataFrame:
     """Every hour: for each grid and direction, the next level TP_NEAR..TP_FAR DATR away; the 1:1
     race to it (or to TP_MARGIN before it) against the mirror the same distance the other way."""
+    steps = steps or steps_of(name)
+    cost = cost or (lambda price: cost_of(name, price, base))
     h, l, c = (df[x].to_numpy(float) for x in ("high", "low", "close"))
     A = df["A"].to_numpy(float)
     t = df["open_time"].astype("int64").to_numpy()
@@ -520,9 +529,9 @@ def tp_races(name: str, df: pd.DataFrame, base: str = "5m") -> pd.DataFrame:
     roll = {N: (pd.Series(h, idx).rolling(f"{N}D").max().to_numpy(),
                 pd.Series(l, idx).rolling(f"{N}D").min().to_numpy()) for N in FRESH_DAYS}
     p, a = c[ck], A[ck]
-    split = SPLIT["1h BTC"] if (base == "1h" and name == "BTC") else SPLIT[base]
+    split = split or (SPLIT["1h BTC"] if (base == "1h" and name == "BTC") else SPLIT[base])
     parts = []
-    for S in steps_of(name):
+    for S in steps:
         ok_s = S >= SPACING * a
         for g, phase in enumerate((0.0,) + FAKE):
             for s in (1, -1):
@@ -544,8 +553,8 @@ def tp_races(name: str, df: pd.DataFrame, base: str = "5m") -> pd.DataFrame:
                 for tag, dd in (("at", dk), ("before", dk - TP_MARGIN * ak)):
                     o_, r_ = _races(h, l, c, kk, pk, sd, dd, dd, horizon)
                     row[f"out_{tag}"] = o_
-                    row[f"r_{tag}"] = r_ - cost_of(name, pk, base) / dd
-                row["cls"] = level_class(Lk, steps_of(name)) if g == 0 else 0.0
+                    row[f"r_{tag}"] = r_ - cost(pk) / dd
+                row["cls"] = level_class(Lk, steps) if g == 0 else 0.0
                 row["half"] = np.where(row["t_ns"] < pd.Timestamp(split, tz="UTC").value,
                                        "train", "fwd")
                 parts.append(row)

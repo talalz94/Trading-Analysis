@@ -27,6 +27,96 @@
 
 ---
 
+## ROUND NUMBERS, MORE WAYS (2026-11-23) — price runs PAST a round number; no bounce on commodities; no breakout filter
+
+The user: "do more analysis and find more creative ways to make it work on different commodities",
+and yes to testing gold's pause as a filter on breakout trades. `experiments/round_numbers_more.py`.
+
+- **Markets, hourly Dukascopy candles:**
+  - 14 commodities, to Nov 2026: silver, copper, platinum, palladium, WTI, Brent, natural gas,
+    gasoil, cocoa, coffee, sugar, cotton, soybeans, orange juice. Their histories start between
+    2010 and 2021.
+  - Gold priced in 7 other currencies, 2005-2026.
+  - The first study's 5m markets.
+- **Method, as in the first study:**
+  - Round steps are {0.5, 1, 5, 10} x each power of ten the prices span: silver 0.5-10, copper
+    0.05-1, WTI 0.5-100.
+  - The made-up levels are the same grids moved 3/8 and 5/8 of a step.
+  - Everything is scaled by the day's range (DATR).
+
+| win % (trades) | round | made-up |
+|---|---|---|
+| bounce from 0.15 DATR before, unseen 90+ days: 14 commodities | 43.8 (1,316) | 43.0 |
+| the same: gold in 7 other currencies | 42.8 (1,506) | 44.4 |
+| the same: gold in dollars | **52.8 (233)** | **39.2** |
+| a limit order AT the number, any visit: 14 commodities | 28.7 (10,677) | 30.7 |
+| run 0.15 DATR past the number once touched (stop 0.3 back): gold, 5m | **69.8 (547)** | **62.2** |
+| the same: BTC + 5 pairs, 5m | 61.1 (3,765) | 57.6 |
+| the same: 14 commodities, 1h | 38.6 (10,802) | 36.0 |
+| the same: gold in 7 other currencies, 1h | 31.1 (11,660) | 31.1 |
+| a fresh (90+ days) round number below price, as a target: 14 commodities | 46.3 | 51.4 |
+
+- **Gold's pause is about DOLLAR round numbers, so it is real.**
+  - The same gold moves priced in euros, pounds, yen, Swiss francs, and Australian, Canadian and
+    New Zealand dollars show nothing at their round numbers: 42.8% vs 44.4%, -0.04R (se 0.03).
+    None of the 7 currencies beats made-up by much.
+  - So the method does not manufacture the first study's result: in dollars, +0.27R (se 0.07,
+    both halves).
+  - The trade still only breaks even: +0.00R after costs, -0.04R without its best 10 trades.
+  - None of the first study's 27 bounce settings (margins 0.1-0.2) makes money on gold hourly
+    over 20 years.
+- **No bounce on commodities.**
+  - The prediction fixed before the run fails: at levels unseen 90+ days, 43.8% vs 43.0%, +0.01R
+    (se 0.03). Survivors: 11 of 30 cells (chance 7.5).
+  - Split after looking: metals and energy lean gold's way, 46.2% vs 42.3% (+0.07R, se 0.04, both
+    halves). Softs and gasoil lean the other way, 40.3% vs 43.9%. That is a lead, not a result.
+  - Every commodity bounce loses after costs: -0.16R (Brent) to -0.72R (sugar).
+- **What replicates everywhere: once price touches a round number, it runs past it.**
+  - An order exactly AT the number loses more often than one at a made-up price:
+    - commodities 28.7% vs 30.7% (t 3.9, both halves);
+    - gold 26.7% vs 30.8% hourly, 26.3% vs 32.7% on 5m;
+    - gold in other currencies: no difference (-0.00R, se 0.02).
+  - The opposite trade: on the first touch, go with the move for 0.15 DATR past it.
+    - Round beats made-up in all 14 commodities (9 in both halves), and in all 7 5m markets (all 7
+      in both halves).
+    - Gold in other currencies: 3 of 7, none in both halves. That is chance.
+  - **As a trade it does not pay.** Gold 5m makes +0.03R a trade after costs (547 trades; +0.02R
+    without the best 10). BTC + FX 5m makes -0.13R. Hourly candles cannot judge it: the fill
+    candle's stop rule decides most trades.
+  - **Use it for stops, not entries.** A stop just past a round number, within ~0.15 DATR, is hit
+    more often than one past an ordinary price.
+    - Gold on 23 Oct 2026: it fell to 4,000 at 01:55 and ran on to 3,986.5, $13.50 (0.18 DATR)
+      past.
+    - It was back above 4,013 by 02:10 and reached 4,028. A buy at 4,000 with a $12 stop was
+      stopped first.
+- **After a CLOSE through the number, it is a coin flip.**
+  - The trade: in at the first hourly close 0.15 DATR through, stop 0.15 back over the level, 1:1.
+  - Commodities, unseen 90+ days: 48.0% vs 50.7% (-0.07R, se 0.04). Any visit: the same as
+    made-up.
+  - Gold closes through within 24 h more often (60.1% vs 55.9%). But the trade after that close
+    makes +0.01R.
+- **A fresh round number as a target is reached less often.** The first study's finding
+  replicates:
+  - commodities, a level below unseen 90+ days: 46.3% vs 51.4% (se 2.2, both halves);
+  - unseen a year: 48.9% vs 54.7%;
+  - a level above: 50.6% vs 53.0%.
+  - Gold in other currencies: no consistent sign.
+- **No filter for breakouts.**
+  - The trades: 2,390 trendline early breaks from the hourly 4h/daily study (2005-26, plus the
+    commodities) and the 5m study (2021-26).
+  - Each is tagged by whether a level unseen 90+ days lies between its entry and its 2R target.
+  - With a round level ahead: -0.01R (238 trades). With a made-up level ahead: +0.07 / +0.15R.
+    With nothing ahead: +0.05R. Round minus made-up: -0.12R (se 0.10).
+  - Two rules:
+    - SKIP those trades: +0.12R better than skipping at made-up levels (se 0.10).
+    - Take profit 0.15 DATR before the level: +0.07R (se 0.08).
+  - Gold alone has the opposite sign, on 13 trades. Not reliable.
+- **By-product: the 4h early break on commodities.**
+  - 390 trades: +0.01R after costs, against -0.15R for the same trade at random later times
+    (t 2.0).
+  - Daily lines: 85 trades, +0.15R (t 1.3).
+  - It beats random timing, as on gold and FX, but commodity costs eat it.
+
 ## ROUND NUMBERS (2026-11-22) — no edge in general; on gold a fresh round number is where a move pauses, and it is no magnet
 
 The user: gold and BTC "behave interestingly at round number prices, most specially when reaching
@@ -677,6 +767,7 @@ two to six percentage points — is the whole result. Nothing in the search clos
 | **Reversion to the New York open** (Nasdaq 100 1m, JJ Simon's "fair pricing theory") | ✗ no bias | Toward-the-open metronome -0.080R vs away +0.009R forward; his displacement/structure entries = the metronome; -0.08R a trade after NQ costs, negative every year 2022-26 |
 | **Old 4h / daily FVGs as magnets** (hunting unfilled gaps; with a US news catalyst; 9 markets 2021-26) | ✗ no pull | Reached first 0.47-0.50 of the time against a made-up level the same distance away on the other side; a release changes nothing (0.487 vs 0.501 without); once touched they fill no deeper than a same-size made-up band |
 | **Round numbers as bounce levels** (gold 50-1,000, BTC 1k-10k, FX big figures; reached for the first time in 90+ days or not; falling or rising into them; quick 0.3-DATR bounce with a 0.15 margin; 5m 2021-26 + 1h 2005-26, 12 markets) | ✗ no better than a made-up price | 47-50% won at round vs 48-50% at the same grid moved 3/8 of a step; survivors at chance (20 of 66 vs 16.5). Gold only: at fresh round numbers 50-57% vs 37-39% (a pause, not a bounce) but -0.04R after costs over 20 years. As a TP a fresh round number is reached first LESS often (47.6% vs 55.0%) |
+| **Round numbers, more ways** (14 commodities hourly; gold in 7 other currencies as a placebo; the close through; going with the touch; as a breakout filter) | ✗ nothing that pays | Commodity bounce 43.8% vs 43.0% (the fixed prediction fails); gold in other currencies nothing, so gold's dollar pause is real but still breaks even. Price runs 0.15 DATR PAST a touched round number more often (14/14 commodities, 7/7 5m markets, 3/7 placebo currencies), but the with-the-move trade is +0.03R on gold 5m and negative elsewhere; a breakout filter at fresh round levels +0.12R (se 0.10) |
 | **Level bounce on 1m** (limit order AT a swing low / pullback / S/R / trendline / yesterday's low, tight stop, 3-10R, with or early in HH-HL structure; BTC, gold, Nasdaq, EURUSD, USDJPY) | ✗ worse than random timing | -0.04 to -0.14R a trade BEFORE costs on all 5 markets; random entries with the same stops/targets +0.02 to +0.15; exact swing points and yesterday's levels worse than a price 1.5 ATR away; a 0.15-ATR stop pays ~1.1R a trade in costs; every market's best train pick negative once its best 10 trades are removed |
 | **News blackout** (no new trade 30 min either side of USD critical news), trendline strategy | ✗ no effect | 11 of 1,194 trades touched; +0.023R/trade train, -0.007 forward, t 0.93 |
 | **Reversion to the pre-news price on 8:30 news days** (his "A+" setup) | ✗ | -0.091R a trade, -0.035R even before costs; news days no better than quiet days; his entries = the metronome |
