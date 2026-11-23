@@ -129,6 +129,9 @@ def test_an_hour_is_whole_only_if_its_ticks_give_every_minutes_high_and_low(tmp_
     whole[whole["t"] < T0 + pd.Timedelta(minutes=2)].to_parquet(T.hour_path(h), index=False)
     c = T.check_hours([h]).iloc[0]
     assert not c["whole"] and c["matched"] == 2 and c["candles"] == 3   # the last minute missing
+    # a touch whose window reaches that hour is left out; one an hour later is not
+    tc = pd.concat([touch(minute=5), touch(minute=65)], ignore_index=True)
+    assert list(T.not_whole(tc, T.check_hours([h]))) == [True, False]
 
 
 def test_the_download_writes_only_whole_fetches_and_resumes(tmp_path, monkeypatch):

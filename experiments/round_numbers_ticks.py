@@ -176,8 +176,17 @@ def check_hours(hours: List[int], tol: float = 0.0015) -> pd.DataFrame:
         rows[h] = {"candles": len(cand), "matched": int(ok.sum()),
                    "whole": bool(len(cand) and ok.all())}
     out = pd.DataFrame(rows).T
+    out["hour"] = out.index.astype(np.int64)
     out.index = [hour_path(h).stem for h in out.index]
     return out
+
+
+def not_whole(tc: pd.DataFrame, check: pd.DataFrame) -> np.ndarray:
+    """True for a touch whose window reaches an hour that is not whole (check_hours)."""
+    bad = set(check.loc[~check["whole"].astype(bool), "hour"].astype(np.int64).tolist())
+    a = (tc["t_ns"].to_numpy(np.int64) - BEFORE_MIN * MIN_NS) // H_NS
+    b = (tc["t_ns"].to_numpy(np.int64) + AFTER_MIN * MIN_NS) // H_NS
+    return np.array([x in bad or y in bad for x, y in zip(a, b)], bool)
 
 
 def load_ticks(hours: List[int]) -> pd.DataFrame:
@@ -342,7 +351,10 @@ def run(verbose: bool = True) -> pd.DataFrame:
         print(f"{len(missing)} of {len(hours)} hours are not on disk: run `fetch` first",
               flush=True)
     m = measure(tc, load_ticks(hours))
-    OUT.mkdir(parents=True, exist_ok=True)
+    check = check_hours(hours)
+    m.loc[not_whole(tc, check), "status"] = "hour not whole"     # the committed rule: an hour
+    OUT.mkdir(parents=True, exist_ok=True)                        # counts only if it is whole
+    check.to_csv(OUT / "hours_checked.csv")
     m.to_parquet(OUT / "fills.parquet", index=False)
     if verbose:
         with pd.option_context("display.width", 250, "display.max_columns", 30):
