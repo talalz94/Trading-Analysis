@@ -21,8 +21,14 @@ THE CALENDAR (quant.news.load_events), releases with a known time, levels low an
   that minute (low < medium < high < critical; critical = Forex Factory's high for the handful
   that move every market: CPI, payrolls, the central bank's decision ...).
   A market's CURRENCIES: USD for every commodity, BTC and the Nasdaq 100; both legs for a pair.
-  A day is QUIET for a market at a time when no release of ANY level for its currencies falls
-  within 2 hours either side of the window measured, judged on the whole calendar (every source).
+  A day is QUIET for a market at a time when no release of MEDIUM or higher for its currencies
+  falls within 2 hours either side of the window measured, judged on the whole calendar (every
+  source). CHANGED AFTER THE FIRST RUN (29 Nov 2026), on coverage alone: the rule as first
+  committed counted LOW releases too, and at 8:30 New York -- CPI, payrolls, retail sales, PPI --
+  no day was quiet: gold kept 0% of its critical 8:30 releases (23% of all critical, mostly the
+  Fed's afternoon). Medium is the floor the project already uses for news (catalog.
+  DEFAULT_COVERAGE's USD level); with it gold keeps 87% of its critical 8:30 releases at 15
+  minutes and 59% at 4 hours. The first run's tables are kept in results/news_effects/first_run.
 
 THE MARKETS: 5m candles 2019-01 .. 2026-11 (Dukascopy's bid; BTC Binance's): gold (its 1m
   candles added up), 14 commodities (silver, platinum, palladium, copper, WTI, Brent, natural gas,
@@ -119,6 +125,7 @@ GOLD_LONG = ("2007-01-01", "2019-01-01", "2013-01-01")
 STRATEGY_WINDOW = ("2007-01-01", "2025-05-01")
 H = (5, 15, 60, 240)                 # minutes after the release
 QUIET_PAD = 120                      # minutes either side of a window with no release
+QUIET_FROM = 2                       # ... of medium (rank 2) or higher
 LOOKBACK_D = 90                      # days a release's normal is drawn from
 MIN_CONTROLS = 15
 MOVE_MIN = 0.05                      # DATR: the first five minutes' move that "follow the move" needs
@@ -300,9 +307,11 @@ def moments(ev: pd.DataFrame, name: str, currencies_: Optional[Sequence[str]] = 
     return out.reset_index(drop=True)
 
 
-def release_times(ev: pd.DataFrame, cur: Sequence[str]) -> Tuple[np.ndarray, np.ndarray]:
-    """(sorted release minutes, the highest rank at each) for these currencies."""
-    x = ev[ev["currency"].isin(tuple(cur))]
+def release_times(ev: pd.DataFrame, cur: Sequence[str], min_rank: int = 1
+                  ) -> Tuple[np.ndarray, np.ndarray]:
+    """(sorted release minutes, the highest rank at each) for these currencies, levels from
+    `min_rank` up."""
+    x = ev[ev["currency"].isin(tuple(cur)) & (ev["rank"] >= min_rank)]
     if x.empty:
         return np.zeros(0, np.int64), np.zeros(0, np.int64)
     g = x.groupby("T")["rank"].max().sort_index()
@@ -660,11 +669,11 @@ def with_halves(tr: pd.DataFrame) -> pd.DataFrame:
     return pd.concat(out).sort_index()
 
 
-def filter_table(tr: pd.DataFrame) -> pd.DataFrame:
+def filter_table(tr: pd.DataFrame, filters=None) -> pd.DataFrame:
     rows = []
     for s, x in tr.groupby("set", sort=False):
         real, plac = x[~x["placebo"]], x[x["placebo"]]
-        for f, keep in FILTERS.items():
+        for f, keep in (filters or FILTERS).items():
             row = {"set": s, "filter": f}
             ok = True
             for hf in ("train", "fwd"):
@@ -708,13 +717,16 @@ def by_tag_table(tr: pd.DataFrame) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
-def _window(x: pd.DataFrame) -> pd.DataFrame:
-    a, b = (pd.Timestamp(v, tz="UTC").value for v in STRATEGY_WINDOW)
+def _window(x: pd.DataFrame, window=STRATEGY_WINDOW) -> pd.DataFrame:
+    a, b = (pd.Timestamp(v, tz="UTC").value for v in window)
     return x[(x["t_in"] >= a) & (x["t_in"] < b)]
 
 
-def strategy_trades() -> pd.DataFrame:
-    """Every saved trade set as [set, market, t_in, t_out, r (after costs), placebo]."""
+def strategy_trades(window=STRATEGY_WINDOW) -> pd.DataFrame:
+    """Every saved trade set as [set, market, t_in, t_out, r (after costs), placebo, side] --
+    side = the trade's direction, +1 long / -1 short (the run past goes WITH the move into the
+    level, so a level reached from above, side +1 in those studies, is a SHORT; the bounce trades
+    it, a long; the trendline studies save the direction itself)."""
     R1 = ROOT / "experiments" / "results"
     parts = []
     # round numbers, the run past: gold 1m (old + new), other markets 1m
@@ -731,7 +743,8 @@ def strategy_trades() -> pd.DataFrame:
         parts.append(pd.DataFrame({
             "set": "round numbers 1m: gold" if m == "Gold" else "round numbers 1m: others",
             "market": m, "t_in": t[k] + MIN_NS, "t_out": t[xx] + MIN_NS,
-            "r": (x["r"] - x["cost_r"]).to_numpy(float), "placebo": (x["grid"] > 0).to_numpy()}))
+            "r": (x["r"] - x["cost_r"]).to_numpy(float), "placebo": (x["grid"] > 0).to_numpy(),
+            "side": -x["side"].to_numpy(np.int64)}))
     # round numbers, the run past on commodities (1h): exit not saved -> 4 hours
     ru = pd.read_parquet(R1 / "round_numbers" / "more" / "runs.parquet")
     ru = ru[(ru["base"] == "1h") & (ru["back"] == 0.3) & ru["own"]
@@ -741,7 +754,8 @@ def strategy_trades() -> pd.DataFrame:
     parts.append(pd.DataFrame({"set": "round numbers 1h: commodities", "market": ru["market"],
                                "t_in": t_in, "t_out": t_in + 240 * MIN_NS,
                                "r": (ru["r"] - ru["cost_r"]).to_numpy(float),
-                               "placebo": (ru["grid"] > 0).to_numpy()}))
+                               "placebo": (ru["grid"] > 0).to_numpy(),
+                               "side": -ru["side"].to_numpy(np.int64)}))
     # trendline breaks on 4h / daily / weekly lines (hourly candles)
     parts += _htf_sets(R1)
     # 1h / 4h lines broken on 5m closes: exit not saved -> 4 hours; no placebo times saved
@@ -750,7 +764,8 @@ def strategy_trades() -> pd.DataFrame:
     parts.append(pd.DataFrame({"set": "trendline " + eb["tf"] + " " + eb["signal"] + " (5m)",
                                "market": eb["market"], "t_in": t_in,
                                "t_out": t_in + 240 * MIN_NS,
-                               "r": (eb["r"] - eb["cost_r"]).to_numpy(float), "placebo": False}))
+                               "r": (eb["r"] - eb["cost_r"]).to_numpy(float), "placebo": False,
+                               "side": eb["dir"].to_numpy(np.int64)}))
     # the round-number bounce (5m): exit = entry + its candles held
     bo = pd.read_parquet(R1 / "round_numbers" / "5m" / "main_trades.parquet")
     bo = bo[bo["own"]]
@@ -759,10 +774,11 @@ def strategy_trades() -> pd.DataFrame:
                                "t_in": t_in,
                                "t_out": t_in + bo["bars"].to_numpy(np.int64) * BAR_NS,
                                "r": (bo["r"] - bo["cost_r"]).to_numpy(float),
-                               "placebo": (bo["grid"] > 0).to_numpy()}))
+                               "placebo": (bo["grid"] > 0).to_numpy(),
+                               "side": bo["side"].to_numpy(np.int64)}))
     out = pd.concat(parts, ignore_index=True)
     out = out[np.isfinite(out["r"])]
-    return _window(out).reset_index(drop=True)
+    return _window(out, window).reset_index(drop=True)
 
 
 def _htf_sets(R1: Path) -> List[pd.DataFrame]:
@@ -782,14 +798,14 @@ def _htf_sets(R1: Path) -> List[pd.DataFrame]:
             name = "trendline " + tfn + " " + y["signal"] + " (1h)"
             parts.append(pd.DataFrame({"set": name, "market": m, "t_in": t_in, "t_out": t_out,
                                        "r": (y["r"] - y["cost_r"]).to_numpy(float),
-                                       "placebo": False}))
+                                       "placebo": False, "side": y["dir"].to_numpy(np.int64)}))
             for q in range(HT.PLACEBOS):
                 kq = np.clip(y[f"placebo_k_{q}"].to_numpy(np.int64), 0, len(t) - 1)
                 tq = t[kq] + bm
                 parts.append(pd.DataFrame({"set": name, "market": m, "t_in": tq,
                                            "t_out": tq + held,
                                            "r": y[f"placebo_r_{q}"].to_numpy(float),
-                                           "placebo": True}))
+                                           "placebo": True, "side": y["dir"].to_numpy(np.int64)}))
     return parts
 
 
@@ -802,7 +818,7 @@ def run_market(name: str, cal: pd.DataFrame, scope: str = "complete") -> Tuple[p
     df = load_5m(name, start=lo, end=hi)
     ev = in_scope(cal, scope)
     mo = moments(ev, name)
-    rel, _ = release_times(cal, currencies(name))
+    rel, _ = release_times(cal, currencies(name), QUIET_FROM)
     rx = reactions(df, mo, rel)
     rx.insert(0, "market", name)
     rx["half"] = _half(rx["T"].to_numpy(), split)
@@ -842,7 +858,7 @@ def run(markets: Optional[List[str]] = None, verbose: bool = True) -> None:
         except FileNotFoundError:
             continue
         mo = moments(ev, name, title=title)
-        rel, _ = release_times(cal, currencies(name))
+        rel, _ = release_times(cal, currencies(name), QUIET_FROM)
         rx = reactions(df, mo, rel, hs=(5, 15, 60))
         own.append(rx.assign(market=name, report=title))
     if own:
@@ -858,7 +874,7 @@ def run(markets: Optional[List[str]] = None, verbose: bool = True) -> None:
             mo = mo[mo["rank"] >= 3]
             if mo.empty:
                 continue
-            rel, _ = release_times(cal, tuple({"USD", cur}))      # quiet = no USD or cur news
+            rel, _ = release_times(cal, tuple({"USD", cur}), QUIET_FROM)   # no USD or cur news
             rx = reactions(df, mo, rel, hs=(15, 60))
             movers.append(rx.assign(market=name, currency=cur))
     if movers:

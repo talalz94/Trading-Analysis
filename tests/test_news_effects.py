@@ -247,3 +247,16 @@ def test_each_set_is_split_at_its_own_median_entry():
                        "t_in": [1, 2, 3, 4, 100, 100, 100, 100, 10, 1]})
     h = N.with_halves(tr)                       # a's split is 2.5 (its real trades), not 52
     assert h["half"].tolist() == ["train", "train", "fwd", "fwd"] + ["fwd"] * 4 + ["fwd", "train"]
+
+def test_a_day_is_quiet_unless_a_medium_or_higher_release_is_near():
+    # the first committed rule counted LOW releases too, and at 8:30 New York no day was quiet
+    ev = events([("2024-03-14 12:00", "USD", "Mortgage Delinquencies", "low", np.nan, 0),
+                 ("2024-03-15 12:00", "USD", "Empire State Manufacturing Index", "medium",
+                  np.nan, 1)])
+    rel, rk = N.release_times(ev, ("USD",), N.QUIET_FROM)
+    assert rk.tolist() == [2]                                  # the low one is not news
+    t14, t15 = ts("2024-03-14 12:30"), ts("2024-03-15 12:30")
+    assert N.quiet(np.array([t14]), np.array([t14 + 5 * MIN]), rel)[0]
+    assert not N.quiet(np.array([t15]), np.array([t15 + 5 * MIN]), rel)[0]
+    allrel, _ = N.release_times(ev, ("USD",))                  # tagging still sees every level
+    assert len(allrel) == 2
