@@ -27,6 +27,67 @@
 
 ---
 
+## THE BEST PROP-FIRM STRATEGY (2026-11-30) — the gold round-number trade at 1-1.5% a trade, in a challenge with NO time limit; passing takes one to three years, and a 30-day limit fails everything here
+
+The user: "after that automatically work on the best prop firm trading strategy".
+`experiments/prop_firm.py`. The rules and the decision were committed before anything was
+measured (d5c674a).
+
+- **The challenges simulated** (common templates; check your own firm's rules):
+  - TWO_STEP: +10% then +5%, a 5% daily loss counted from the day's starting balance (the Prague
+    server day), 10% total loss, at least 4 trading days a phase.
+  - ONE_STEP: +10%, a 3% daily loss, 6% total loss trailing the best end-of-day balance.
+  - Each with no time limit and with 30 days a phase.
+  - Then a funded year paying 80% of each month's profit. A 0.55% fee, refunded with the first
+    payout.
+- **The trader:** a fixed risk per trade, 0.25-2% of the starting balance. Never a trade that
+  could touch a limit if every open trade hit its stop (x1.1).
+- **The trades:** the saved ones, replayed from every Monday of their history:
+  - RN: the gold round-number run past, 2006-26, at the study's $0.20 cost;
+  - RN+SLIP: the same plus the $0.29 a trade the tick study measured;
+  - TL: the 4h early break, 2005-26, gold, 11 pairs and BTC;
+  - COMBO: RN+SLIP and TL together.
+  - Each beside its placebo (the same trade with no edge), which shows what luck alone passes.
+
+| TWO_STEP, no time limit | pass both phases (starts before 2016 / from 2016) | months to pass (median) | funded year kept | paid in the funded year | value per attempt (its placebo) |
+|---|---|---|---|---|---|
+| **RN, 1.5% a trade** | **94% (95 / 94)** | **15.5** | 81% | 11.8% | **+11.1% (+0.3)** |
+| RN, 1% | 100% (100 / 100) | 22 | 100% | 7.1% | +7.1% (+0.5) |
+| RN, 2% | 79% (78 / 80) | 10 | 54% | 13.9% | +10.8% (+0.7) |
+| RN+SLIP, 1% | 72% (58 / 88) | 39 | 96% | 8.1% | +5.7% (-0.5) |
+| RN+SLIP, 0.75% | 91% (88 / 95) | 73 | 100% | 5.5% | +4.9% (-0.55) |
+| COMBO, 1.5% | 43% (53 / 30) | 6 | 14% | 9.9% | +3.9% (-0.3) |
+| TL, 1% | 50% (69 / 21) | 29 | 70% | 2.5% | +0.9% (-0.5); -0.3% from 2016 |
+
+- **Value per attempt** = what the funded year pays, minus the fee (plus its refund when it paid),
+  in % of the account, averaged over every start.
+- **ONE_STEP, no time limit:**
+  - RN at 1%: 74% pass, 13 months, +5.3%.
+  - RN at 0.5%: 100%, 30 months, +3.4%.
+  - RN+SLIP at 0.5%: 65% (46 / 88), 46 months, +2.0%.
+- **With 30 days a phase, nothing works:**
+  - no strategy passes more than 7.4% of the time, and every one loses its fee;
+  - RN at 1.5% passes 0.0%;
+  - these edges earn about 7-11% a year, so a month cannot reach +10%.
+- **THE DECISION (fixed before): RN at 1.5% a trade in a TWO_STEP challenge with no time limit:**
+  - +11.1% of the account per attempt;
+  - above zero, and above its placebo, in both halves.
+  - With the measured slip, the best is RN+SLIP at 1%: +5.7%, 72% pass, a median of 39 months.
+- **The example, chosen by date: Monday 6 Jan 2020, $100,000, 1.5% = $1,500 a trade:**
+  - phase 1 passed on 22 Jul 2020, after 59 trades (76% won);
+  - phase 2 passed on 24 Feb 2021, after 80 more;
+  - the funded year paid $9,830;
+  - the balance never went below $99,669.
+  - With the slip, at 1%: phase 1 on 26 May 2021, phase 2 on 27 Oct 2023, then $12,724.
+- **The catches:**
+  - It is one history replayed from 955 overlapping starts, not 955 independent tries. "100%"
+    means it never failed here, not that it cannot.
+  - The fills decide it: the measured slip halves the value per attempt and triples the time.
+  - The edge must keep working. It held 19 of 19 years before 2024 (see "ROUND NUMBERS ON
+    1-MINUTE GOLD, THE OLD YEARS").
+  - A firm's news rule (no trade opened or closed within 2 minutes of a high-impact release) blocks
+    about 5% of these trades, at about their average R: it costs nothing.
+
 ## NEWS AND THE MARKETS, NEWS AND OUR STRATEGIES (2026-11-30) — news moves FX, gold, silver, the Nasdaq and BTC 2-5x normal, and the surprise says which way; but it is over in five minutes, and no news rule helps our strategies
 
 The user: "how well the correlation of news has been on different strategies and commodities and

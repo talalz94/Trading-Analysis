@@ -3558,3 +3558,26 @@ instant").
   - Tests: tests/test_news_effects.py (12). 20 rules broken on purpose, all caught (one of my
     first mutants was equivalent and was redone; three were missed until their cases were added:
     a release exactly an hour before entry, the bracket's tie, halves from real trades only).
+- **30 Nov: THE BEST PROP-FIRM STRATEGY** (the user: "after that automatically work on the best
+  prop firm trading strategy"). `experiments/prop_firm.py` (`python -m experiments.prop_firm`,
+  `... report`). Verdict in docs/WHAT_WORKS.md, "THE BEST PROP-FIRM STRATEGY".
+  - PRE-REGISTERED (d5c674a): TWO_STEP (+10% / +5%, 5% daily from the day's start on the Prague
+    server day, 10% total, 4 days a phase) and ONE_STEP (+10%, 3% daily, 6% trailing the best
+    end-of-day balance, locked at the start), no limit and 30 days a phase; funded year 80% monthly;
+    fee 0.55% refunded with a payout; risk 0.25-2% a trade, no trade that could touch a limit at
+    1.1x every open stop; an account that can no longer fit a trade above its floor is FAILED.
+  - RESULT: RN (gold round-number run past, $0.20) at 1.5% under TWO_STEP without a time limit:
+    94% pass both phases (95 / 94 by half), median 15.5 months, funded year kept 81%, +11.1% of
+    the account per attempt (placebo +0.3). With the tick study's $0.29 slip the best is 1%: 72%,
+    39 months, +5.7%. ONE_STEP: RN 1% 74%, 13 months, +5.3%. WITH 30 DAYS A PHASE NOTHING PASSES
+    (<= 7.4%): these edges make ~7-11% a year at those sizes.
+  - THE 4h EARLY BREAK is weak here (50% at 1%, 21% from 2016, the funded year rarely kept): 40%
+    winners, weekend gaps through the stop (-3.3R once) and correlated FX losses hit the daily
+    limit. COMBO passes faster (6 months at 1.5%) but less (43%).
+  - GOTCHAS:
+    - a payout reset the balance and was read as a day's loss (the daily limit fired on payday);
+    - after -8% at 2% no full trade fits above the floor, and waiting it out made dead accounts
+      "undecided" -- both caught by hand-checked tests before any real run.
+  - A firm's 2-minute news rule blocks ~5% of these trades at about their average R: harmless.
+  - Tests: tests/test_prop_firm.py (8). 10 rules broken on purpose, all caught (the trailing floor
+    only once a test held trades overnight every day, since its two update sites take turns).

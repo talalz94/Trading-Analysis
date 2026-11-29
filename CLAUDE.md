@@ -1134,6 +1134,17 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   REAL EXIT IS A LOOKAHEAD on the result. strategy_trades(window) is the
 │                        #   loader of every saved trade set, with `side` (the run past's side +1 is a
 │                        #   SHORT); filter_table(filters=) judges any filter dict
+├── prop_firm.py         # (2026-11-30) THE BEST PROP-FIRM STRATEGY: the saved trades of the gold round-number
+│                        #   run past (RN; +SLIP = the tick study's $0.29), the 4h early break (TL) and both
+│                        #   (COMBO), each vs its placebo, through TWO_STEP (+10/+5%, 5% daily from the
+│                        #   day's start, Prague day, 10% total, 4 days) and ONE_STEP (+10%, 3% daily, 6%
+│                        #   trailing) challenges from every Monday, no limit and 30 days, then a funded
+│                        #   year at 80% monthly; risk 0.25-2% a trade; no trade that could touch a limit
+│                        #   at 1.1x the open stops; an account that cannot fit a trade above its floor is
+│                        #   FAILED (else it waits as "undecided"); a payout is not a day's loss. In numba.
+│                        #   BEST (pre-registered): RN at 1.5%, TWO_STEP no limit: 94% pass, 15.5 months,
+│                        #   +11.1% of the account an attempt (placebo +0.3); with the slip 1%: 72%, 39
+│                        #   months, +5.7%. 30 DAYS A PHASE: nothing passes (<= 7.4%)
 ├── fvg_magnet.py        # (2026-11-12) do OLD unfilled 4h/1D FVGs pull price back? The race to the gap's
 │                        #   CE vs a MIRROR level the same distance on the other side (+ a drift placebo:
 │                        #   the same race at random nearby times), 1:2/1:1/2:1 trades, fill depth vs a
@@ -1926,7 +1937,21 @@ NEWS EFFECTS (`test_news_effects.py`, 30 Nov):
 - trades are tagged by the news an hour (exactly) before and during them, the filters keep what
   they say, a filter helps only beyond the placebo, halves come from the real trades.
 
-20 mutants, all caught. **1505 passed, 9 skipped.**
+20 mutants, all caught.
+
+PROP FIRM (`test_prop_firm.py`, 30 Nov):
+- the server day is Prague midnight to midnight through its clock change;
+- a phase passes at its target only once 4 days have been traded;
+- a day's loss counts from the day's starting balance, and a trade that could touch it is not
+  taken; a -3R gap at 2% still breaks it;
+- the fixed floor, and an account that can no longer fit a trade above it failing (not waiting);
+- the trailing floor follows the best end-of-day balance whichever event starts the day (an
+  entry, or a trade closing overnight);
+- a deadline fails a phase, and an exit after it cannot rescue it;
+- two phases in turn, then a funded year paying 80% monthly without the payout reading as a loss;
+- the value per attempt counts the fee, its refund only with a payout, over decided runs only.
+
+10 mutants, all caught. **1505 passed, 9 skipped.**
 
 ## 12. Known limitations / honest caveats
 
