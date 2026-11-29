@@ -157,15 +157,53 @@ def _quiet(record):                                  # dukascopy_python logs eve
 
 logging.getLogger("DUKASCRIPT").addFilter(_quiet)
 
+_pages = threading.local()          # .start = THIS thread's feed download's first cursor, or None
+
+
+def _guard_pages(fetch_page):
+    """dukascopy_python 4.0.1 drops the bar it already has from every page after the first by
+    reading page[0][0], so an EMPTY later page raises IndexError: the library asks for the same
+    page again, a second apart, and then fails the whole download, every bar already read
+    included. On the server that made a market a minute late 19 times in 19 days. Inside
+    dukascopy_bars an empty later page is asked for once more at once and, still empty, handed
+    back as the one bar the library already has: it drops that bar and ends the download there,
+    as it does when a page holds nothing new. A later page is one asked from a cursor other than
+    the download's start (the library's first page always asks from the start, and is never
+    de-duplicated, so a stand-in bar there would be read as a candle); it and every page outside
+    dukascopy_bars pass through untouched."""
+    if getattr(fetch_page, "guarded", False):
+        return fetch_page
+
+    def guarded(*args, **kwargs):
+        page = fetch_page(*args, **kwargs)
+        start = getattr(_pages, "start", None)
+        last = kwargs.get("last_update", args[3] if len(args) > 3 else None)
+        if (start is None or last is None or int(last) == start
+                or not isinstance(page, list) or len(page)):
+            return page
+        page = fetch_page(*args, **kwargs)            # once more, at once
+        if isinstance(page, list) and not len(page):
+            return [[int(last)]]                      # = "nothing new": the download ends
+        return page
+
+    guarded.guarded = True
+    guarded.__wrapped__ = fetch_page
+    return guarded
+
 
 def dukascopy_bars(symbol: str, start: pd.Timestamp, now: pd.Timestamp, *, base: str = "5m"):
     import dukascopy_python as d
     from quant.data.dukascopy import _instrument, _normalize
     d.requests = _DukascopyRequests                  # its pages through session() (see there)
+    d._fetch = _guard_pages(d._fetch)                # an empty later page ends it (see there)
     interval = {"1m": d.INTERVAL_MIN_1, "5m": d.INTERVAL_MIN_5}[base]
-    raw = d.fetch(_instrument(symbol), interval, d.OFFER_SIDE_BID,
-                  start.to_pydatetime().astimezone(timezone.utc),
-                  now.to_pydatetime().astimezone(timezone.utc), max_retries=2)
+    t0 = start.to_pydatetime().astimezone(timezone.utc)
+    _pages.start = int(t0.timestamp() * 1000)        # the library's own first cursor
+    try:
+        raw = d.fetch(_instrument(symbol), interval, d.OFFER_SIDE_BID, t0,
+                      now.to_pydatetime().astimezone(timezone.utc), max_retries=2)
+    finally:
+        _pages.start = None
     if raw is None or len(raw) == 0:
         return pd.DataFrame(columns=COLS)
     return _closed(_normalize(raw), now, BASE_BAR[base])

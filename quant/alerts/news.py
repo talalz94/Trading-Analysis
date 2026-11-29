@@ -265,7 +265,22 @@ class LiveNews:
         answer = {"status": 0}                  # 0 = no HTTP answer at all (a timeout)
 
         def get(url, headers, timeout):
-            r = session().get(url, headers=headers, timeout=timeout)
+            import requests
+            try:
+                r = session().get(url, headers=headers, timeout=timeout)
+            except requests.exceptions.ConnectionError as e:
+                # A kept connection the other end had already closed ("Remote end closed
+                # connection without response"): 142 of FinancialJuice's 176 failed downloads and
+                # all 66 of its Telegram copy's, 6-23 Nov 2026 on the server. The pool drops that
+                # connection, so asking once more at once opens a fresh one. Never after a timeout
+                # (a ConnectTimeout is a ConnectionError too): that would spend the wait twice
+                if isinstance(e, requests.exceptions.Timeout):
+                    raise
+                import logging
+                logging.getLogger("quant.alerts").info(
+                    "news %s: the connection had closed (%s); asked once more", name,
+                    redact(f"{type(e).__name__}: {e}"))
+                r = session().get(url, headers=headers, timeout=timeout)
             answer["status"] = r.status_code
             return r.status_code, r.content
         # ONE download per source per tick, shared by the results and the breaking news:

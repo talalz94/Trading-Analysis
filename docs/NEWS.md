@@ -362,6 +362,13 @@ How it behaves:
 - **Sources:** one FinancialJuice download per tick, shared with the headline results
   (FinancialJuice answers 429 to a second request within a minute). Its Telegram channel is asked
   when the feed fails.
+- **A dropped connection is asked again at once.** On the server (6-23 Nov 2026), 142 of
+  FinancialJuice's 176 failed downloads, and all 66 of its Telegram copy's, were a kept connection
+  the other end had already closed ("Remote end closed connection without response"). Since 29 Nov
+  2026 such a download is asked for once more at once, on a fresh connection, and the log says
+  `asked once more`. A download that timed out is not asked again: its wait is already spent, and
+  the next source is asked instead. Nothing was lost before the fix (the longest stretch with no
+  answer was 2.5 minutes, and a line stays usable for 15), it only cost the odd minute.
 - **No backlog:** a line older than 15 minutes when first seen (a first look, an outage) is not
   sent.
 - **Limits:** one alert per story an hour, and at most 8 a day; the rest are recorded as skipped.

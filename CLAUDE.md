@@ -64,7 +64,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1499 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1505 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -856,6 +856,12 @@ quant/
     │                    #     was this, not the data). Now ~0.25 s, ~0.02 s CPU; bad certificates
     │                    #     still refused; no cookies. dukascopy_python's `requests` is pointed
     │                    #     at it (_DukascopyRequests, which also sets the timeout it never had)
+    │                    #     _guard_pages (29 Nov 2026): dukascopy_python 4.0.1 reads page[0][0] on every
+    │                    #     page after the first, so an EMPTY later page raised IndexError and lost the
+    │                    #     whole download (19 in 19 days on the server); inside dukascopy_bars it is
+    │                    #     asked once more at once, then ends the download with every bar kept. A page
+    │                    #     asked from the download's start cursor (the library's first, never
+    │                    #     de-duplicated) and every page outside the feed pass through untouched
     ├── detectors.py     #   REGISTRY of 16 alert kinds, each a thin wrapper over a tested causal
     │                    #     indicator: candle · chart · trendline · sr_zone · fvg · ma_cross · rsi ·
     │                    #     rsi_divergence · macd · stochastic · supertrend · heikin_ashi ·
@@ -977,6 +983,11 @@ quant/
     │                    #     alerts/state/news/headlines.sqlite with its HTTP status and redacted
     │                    #     error; a failed write logs ONE warning a run and the alerts go on.
     │                    #     ~0.25 MB a day (FJ every minute; the backups only when asked)
+    │                    #     A DROPPED CONNECTION (29 Nov 2026): a headline download whose kept connection
+    │                    #     the far end had closed (RemoteDisconnected: 142 of FJ's 176 failures and all
+    │                    #     66 of its Telegram copy's, 6-23 Nov) is asked once more at once, on a fresh
+    │                    #     connection (log: `asked once more`); never after a timeout, ConnectTimeout
+    │                    #     included (it is a ConnectionError too), so the next source is not kept waiting
     ├── show.py          #   `python -m quant.alerts show <ref>`: every email row carries a ref
     │                    #     (market.tf.CLOSEyyyymmddHHMM.alert-slug); show re-fetches the candles,
     │                    #     re-runs the alert on the window the monitor judged (on a clock, from
@@ -1864,7 +1875,19 @@ THE REAL FILLS (`test_round_numbers_ticks.py`, 23 Nov):
   out when either end of its window reaches one that is not;
 - the download writes only whole fetches and fetches nothing twice.
 
-16 mutants, all caught. **1499 passed, 9 skipped.**
+16 mutants, all caught.
+
+THE TWO SERVER FIXES (`test_alerts.py`, `test_alerts_news.py`, 29 Nov):
+- an empty later Dukascopy page ends the download with every bar kept and no sleep, while the
+  library alone fails the whole download on the same stand-in server;
+- a page empty only once is asked again at once and the download goes on to the last bar;
+- a first page and every page outside the feed pass through untouched (an empty first page is
+  no bars, never a stand-in bar read as a candle);
+- a headline download whose kept connection had closed is asked once more on the shared session,
+  logged, and archived as ONE row; closed twice running it fails (the next source is asked);
+- a ReadTimeout or a ConnectTimeout is not asked again in the same tick.
+
+7 mutants, all caught. **1505 passed, 9 skipped.**
 
 ## 12. Known limitations / honest caveats
 

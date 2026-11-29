@@ -375,6 +375,8 @@ nothing personal. Measured: 0.3 s a push on a kept connection.
 | **The monitor process dies** | The scheduled task restarts it within 5 minutes. |
 | **A second copy starts** | It finds the lock (`alerts/state/alerts.lock`, an OS lock released when the process dies) and exits. |
 | **A feed fails or hangs** | That market is skipped and retried after 1, 2, 4 … 15 minutes. The other markets carry on. A hung request has a timeout, and a market whose last request is still hanging is not sent another. |
+| **Dukascopy sends an empty page in the middle of a download** | That page is asked for once more at once. If it is still empty, the download ends there with every bar already read (a library bug used to fail the whole download: see §10). |
+| **A news source's kept connection had already closed** | The download is asked for once more at once, on a fresh connection, and the log says `asked once more`. A download that timed out is not asked again in the same tick: the next source is asked instead. |
 | **Gmail is unreachable** | The email stays in the outbox and is retried after 1, 2, 4 … 30 minutes, for up to 20 attempts. |
 | **A crash between finding a signal and recording it** | Every event has an id hashed from (alert, market, timeframe, bar, pattern). Recording it twice does nothing, so re-judging a bar can never send it again. |
 | **A crash while writing a bar file** | Bar files are written to a temporary name and renamed into place, so a reader sees the old file or the new one, never half of each. |
@@ -496,11 +498,14 @@ python -m quant.alerts news         # the covered calendar and when each reminde
   If both refuse, use Dukascopy's `BTC/USD`, which trades 24/7 and sits within ~0.03% of Binance's
   price. Its candle-pattern alerts do not always match Binance's chart: 60 of 108 hourly alerts
   matched over 20 days.
-- **`feed_error ... IndexError: list index out of range` in `status`** is a bug in the Dukascopy
-  library: `fetch()` reads the first row of a page before checking the page is empty, so an empty
-  later page raises after 8 retries. That market is skipped for one look and caught up at the
-  next, so a signal is at most a minute late. It happened 4 times in 12 days on the server.
-  `status` keeps showing the last error of each feed.
+- **`feed_error ... IndexError: list index out of range` in `status`** came from a bug in the
+  Dukascopy library (4.0.1): it reads the first row of every page after the first before checking
+  the page is empty, so an empty later page made it retry a second apart and then fail the whole
+  download. That market was then a minute late: 19 times in 19 days on the server (Nov 2026).
+  Since 29 Nov 2026 the feed asks an empty later page once more at once and, if it is still
+  empty, ends the download there with every bar kept (`feeds._guard_pages`; the library's own
+  first page is never touched). `status` keeps showing the last error of each feed, so an old
+  IndexError stays listed with its old time until another error replaces it.
 - **No key is written to a log or state file.** A failed FRED download's error carries its URL,
   key and all; every such message is written with `api_key=***` (`quant.logging_utils.redact`),
   and a value stored before that rule is scrubbed at the next write.

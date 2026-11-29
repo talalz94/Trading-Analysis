@@ -854,6 +854,77 @@ def test_every_headline_download_the_monitor_makes_is_kept_in_its_archive(tmp_pa
     assert sum("headline archive" in r.getMessage() for r in caplog.records) == 1
 
 
+def _flaky_session(answers):
+    """A session whose get() takes its answers in order: an Exception is raised, a (status, body)
+    is returned."""
+    calls = []
+
+    class Session:
+        def get(self, url, headers=None, timeout=None):
+            calls.append(url)
+            a = answers.pop(0)
+            if isinstance(a, BaseException):
+                raise a
+            return type("R", (), dict(status_code=a[0], content=a[1]))()
+    return Session(), calls
+
+
+_RSS = (b"<rss><channel><item><title>US CPI MoM Actual 0.5%</title><guid>9</guid>"
+        b"<pubDate>Wed, 14 Oct 2026 12:30:04 GMT</pubDate></item></channel></rss>")
+
+
+def test_a_headline_download_whose_kept_connection_had_closed_is_asked_once_more(
+        tmp_path, monkeypatch, caplog):
+    # 142 of FinancialJuice's 176 failed downloads on the server (6-23 Nov 2026), and all 66 of
+    # its Telegram copy's, were a kept connection the far end had already closed. The pool drops
+    # that connection, so the second ask goes out on a fresh one -- and the archive keeps ONE
+    # row, the download that answered
+    import sqlite3
+    import requests
+    from quant.alerts import feeds
+    from quant.alerts.news import LiveNews
+    closed = requests.exceptions.ConnectionError(
+        "('Connection aborted.', RemoteDisconnected('Remote end closed connection without "
+        "response'))")
+    s, calls = _flaky_session([closed, (200, _RSS)])
+    monkeypatch.setattr(feeds, "session", lambda: s)
+    n = LiveNews(tmp_path / "news")
+    with caplog.at_level("INFO", logger="quant.alerts"):
+        got = n.headlines("financialjuice")
+    assert [x["title"] for x in got] == ["US CPI MoM Actual 0.5%"] and len(calls) == 2
+    assert sum("asked once more" in r.getMessage() for r in caplog.records) == 1
+    db = sqlite3.connect(str(n.archive))
+    assert db.execute("SELECT ok, status, n, error FROM polls").fetchall() == [(1, 200, 1, None)]
+    db.close()
+    # closed twice running: the source has failed (the next one is asked), one failed row
+    s, calls = _flaky_session([closed, closed])
+    monkeypatch.setattr(feeds, "session", lambda: s)
+    n = LiveNews(tmp_path / "news2")
+    with pytest.raises(requests.exceptions.ConnectionError):
+        n.headlines("financialjuice_telegram")
+    assert len(calls) == 2
+    db = sqlite3.connect(str(n.archive))
+    assert db.execute("SELECT ok, status FROM polls").fetchall() == [(0, 0)]
+    db.close()
+
+
+@pytest.mark.parametrize("kind", ["ReadTimeout", "ConnectTimeout"])
+def test_a_headline_download_that_timed_out_is_not_asked_again_the_same_tick(
+        tmp_path, monkeypatch, kind):
+    # a timeout has already spent its wait: asking again would spend it twice, and the next
+    # source is waiting. A ConnectTimeout is a ConnectionError TOO, so it is named, not inferred
+    import requests
+    from quant.alerts import feeds
+    from quant.alerts.news import LiveNews
+    err = getattr(requests.exceptions, kind)("timed out")
+    assert isinstance(err, requests.exceptions.Timeout)
+    s, calls = _flaky_session([err, (200, _RSS)])
+    monkeypatch.setattr(feeds, "session", lambda: s)
+    with pytest.raises(requests.exceptions.Timeout):
+        LiveNews(tmp_path / "news").headlines("financialjuice")
+    assert len(calls) == 1
+
+
 # ── 6 Nov 2026: the US jobs report, Canada's beside it, and a release's own move ───────────────
 def fj_2026_11_06():
     """FinancialJuice's real lines of 6 Nov 2026 13:20-13:36 UTC (tests/data), read back from the

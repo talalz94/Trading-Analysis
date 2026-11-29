@@ -1374,6 +1374,96 @@ def test_dukascopy_pages_go_through_the_kept_session_with_a_timeout(monkeypatch)
     assert got["close"].tolist() == [100.5, 101.5, 102.5] and got["high"].iloc[0] == 101
 
 
+def _dukascopy_server(rows, per_page=None, empty=()):
+    """A stand-in for Dukascopy's page server: bars from the cursor on (the cursor's own bar
+    included, as the real one does), at most `per_page`; the requests numbered in `empty`
+    (1 = the first) get an empty page instead."""
+    import json
+    asked = []
+
+    def get(url, headers=None, params=None, timeout=None):
+        cur = int(params["last_update"])
+        asked.append(cur)
+        page = [r for r in rows if r[0] >= cur][:per_page]
+        if len(asked) in empty:
+            page = []
+        return SimpleNamespace(text=f"{params['jsonp']}({json.dumps(page)});")
+    return get, asked
+
+
+def _dukascopy_rows(n):
+    t0 = int(at("2026-06-03 00:00").timestamp() * 1000)
+    return t0, [[t0 + k * 60_000, 100 + k, 101 + k, 99 + k, 100.5 + k, 1.0] for k in range(n)]
+
+
+def test_an_empty_later_dukascopy_page_ends_the_download_instead_of_losing_it(monkeypatch):
+    # dukascopy_python 4.0.1 reads page[0][0] on every page after the first, so an EMPTY one
+    # raised IndexError: the same page again a second apart, then the whole download failed
+    # (19 times in 19 days on the server, each a market a minute late). The feed now asks an
+    # empty later page once more at once, then ends the download there, every bar kept
+    import dukascopy_python as d
+    from quant.alerts import feeds
+    monkeypatch.setattr(d, "_fetch", getattr(d._fetch, "__wrapped__", d._fetch))
+    slept = []
+    monkeypatch.setattr(d, "sleep", lambda s: slept.append(s))
+    t0, rows = _dukascopy_rows(4)
+    get, asked = _dukascopy_server(rows, empty=(2, 3, 4, 5, 6))
+    monkeypatch.setattr(feeds, "session", lambda: SimpleNamespace(get=get))
+    # the library on its own: the same server makes it fail, bars and all
+    monkeypatch.setattr(d, "requests", feeds._DukascopyRequests)
+    with pytest.raises(IndexError):
+        d.fetch("XAU/USD", d.INTERVAL_MIN_1, d.OFFER_SIDE_BID,
+                at("2026-06-03 00:00").to_pydatetime(), at("2026-06-03 00:03:30").to_pydatetime(),
+                max_retries=2)
+    assert slept == [1, 1, 1]
+    # through the feed: the bars, two asks of the empty page, no sleep
+    get, asked = _dukascopy_server(rows, empty=(2, 3))
+    monkeypatch.setattr(feeds, "session", lambda: SimpleNamespace(get=get))
+    slept.clear()
+    got = feeds.dukascopy_1m("XAUUSD", at("2026-06-03 00:00"), at("2026-06-03 00:03:30"))
+    assert got[TIME_COL].tolist() == [at("2026-06-03 00:00"), at("2026-06-03 00:01"),
+                                      at("2026-06-03 00:02")]       # 00:03 is still forming
+    assert asked == [t0, rows[-1][0], rows[-1][0]] and slept == []
+
+
+def test_a_dukascopy_page_empty_only_once_does_not_cut_the_download_short(monkeypatch):
+    # two bars a page: the second page comes back empty once, then whole when asked again at
+    # once -- the download goes on to the last bar, as it did before (minus the 1 s sleep)
+    import dukascopy_python as d
+    from quant.alerts import feeds
+    monkeypatch.setattr(d, "_fetch", getattr(d._fetch, "__wrapped__", d._fetch))
+    slept = []
+    monkeypatch.setattr(d, "sleep", lambda s: slept.append(s))
+    t0, rows = _dukascopy_rows(5)
+    get, asked = _dukascopy_server(rows, per_page=2, empty=(2,))
+    monkeypatch.setattr(feeds, "session", lambda: SimpleNamespace(get=get))
+    got = feeds.dukascopy_1m("XAUUSD", at("2026-06-03 00:00"), at("2026-06-03 00:04:30"))
+    assert got[TIME_COL].tolist() == [at(f"2026-06-03 00:0{k}") for k in range(4)]
+    assert asked == [t0, rows[1][0], rows[1][0], rows[2][0], rows[3][0], rows[4][0]]
+    assert slept == []
+
+
+def test_a_first_dukascopy_page_and_pages_outside_the_feed_pass_untouched(monkeypatch):
+    # the library never de-duplicates its first page, so a stand-in bar there would be read as a
+    # candle: an empty first page stays empty (no bars), and once the feed's download is over the
+    # guard hands every page back exactly as it came
+    import dukascopy_python as d
+    from quant.alerts import feeds
+    monkeypatch.setattr(d, "_fetch", getattr(d._fetch, "__wrapped__", d._fetch))
+    t0, rows = _dukascopy_rows(4)
+    get, asked = _dukascopy_server(rows, empty=(1,))
+    monkeypatch.setattr(feeds, "session", lambda: SimpleNamespace(get=get))
+    got = feeds.dukascopy_1m("XAUUSD", at("2026-06-03 00:00"), at("2026-06-03 00:03:30"))
+    assert got.empty and asked == [t0]
+    assert getattr(d._fetch, "guarded", False)
+    get, asked = _dukascopy_server(rows, empty=(1, 2))
+    monkeypatch.setattr(feeds, "session", lambda: SimpleNamespace(get=get))
+    monkeypatch.setattr(d, "requests", feeds._DukascopyRequests)
+    assert d._fetch(instrument="XAU/USD", interval=d.INTERVAL_MIN_1,
+                    offer_side=d.OFFER_SIDE_BID, last_update=rows[2][0]) == []
+    assert asked == [rows[2][0]]                                     # asked once, as it came
+
+
 def test_binance_refusing_a_server_falls_back_to_its_market_data_host(monkeypatch):
     """A US server (Google's free VM) gets HTTP 451 from api.binance.com; the same candles come
     from data-api.binance.vision, and the host that answered is used from then on."""
