@@ -27,6 +27,114 @@
 
 ---
 
+## NEWS AND THE MARKETS, NEWS AND OUR STRATEGIES (2026-11-30) — news moves FX, gold, silver, the Nasdaq and BTC 2-5x normal, and the surprise says which way; but it is over in five minutes, and no news rule helps our strategies
+
+The user: "how well the correlation of news has been on different strategies and commodities and
+news severity and whats our best dynamic strategy is so far". `experiments/news_effects.py`. The
+rules and pass/fail were committed before any measurement (9be8df3). One change after the first
+run, on coverage alone, named in 7c9ae4b: a "quiet" comparison day had counted LOW releases too,
+which left no quiet day at 8:30 New York (CPI, payrolls, retail sales, PPI). Quiet now means no
+medium-or-higher release within 2 hours, the floor the alerts already use for news. The first
+run's tables are kept in results/news_effects/first_run/; its trading verdict was the same (0 of
+294 cells).
+
+- **The data:**
+  - 27 markets on 5m candles: gold, 14 commodities, 10 currency pairs, BTC and the Nasdaq.
+  - The main test is 2019-01 to 2025-04, every currency and level in Forex Factory's archive;
+    train before Mar 2022, forward after.
+  - Two checks: the official US releases 2022-26 (past the archive's end), and gold 2007-18.
+- **The normal a move is measured against:** the median move at the same LOCAL clock time on the
+  quiet days of the 90 before (8:30 New York is 12:30 UTC in summer, 13:30 in winter). A placebo
+  (one quiet day against the others) shows what chance gives: 18-25% of moves over twice normal.
+
+**A. HOW BIG: 15 minutes after a release, the median move in multiples of normal (1.0 = no effect)**
+
+| market | critical | high | medium | low |
+|---|---|---|---|---|
+| EURUSD / GBPUSD / USDJPY | 3.8 / 3.9 / 3.9 | 2.0 / 1.7 / 2.2 | 1.2 / 1.3 / 1.3 | 1.1 |
+| AUDUSD / NZDUSD / USDCHF / USDCAD | 3.9 / 4.6 / 3.7 / 3.1 | 1.9 / 2.0 / 1.8 / 1.5 | 1.1-1.35 | 1.1 |
+| Nasdaq 100 | 3.1 | 1.6 | 1.2 | 1.1 |
+| gold / silver | 2.9 / 2.7 | 1.7 / 1.6 | 1.2 / 1.2 | 1.1 / 1.15 |
+| BTC | 2.3 | 1.5 | 1.45 | 1.3 |
+| copper / platinum / palladium | 2.2 / 1.8 / 1.4 | 1.3 / 1.4 / 1.2 | 1.0-1.2 | 1.1 |
+| WTI / Brent / gasoil | 1.5 / 1.4 / 1.3 | 1.1 | 1.05-1.1 | 1.1 |
+| natural gas, cocoa, coffee, sugar, cotton, soybeans, orange juice | 0.95-1.5 | 0.9-1.1 | 0.9-1.1 | 1.0-1.1 |
+
+- **Critical releases move 60-74% of the time over twice normal** on FX, gold, silver and the
+  Nasdaq, against 18-25% for the placebo.
+- **The same on the official releases 2022-26** (critical: EURUSD 4.9, USDJPY 4.6, BTC 3.3, the
+  Nasdaq 3.1, gold 3.0, silver 2.7, WTI 1.4) **and on gold 2007-18** (critical 3.0, high 1.5).
+- **Commodities move on their OWN reports, not on the macro calendar:**
+  - after the weekly crude inventories: WTI 2.1x normal at 5 minutes (1.9 at 15), Brent 2.3,
+    gasoil 2.1;
+  - after the gas storage report: natural gas 4.6x at 5 minutes (3.0 at 15);
+  - gold around the crude report, the control: 1.15.
+- **Which country's news moves what** (high + critical, 15 minutes):
+  - US news: gold 2.1, the Nasdaq 2.0, silver 1.9, BTC 1.8, copper 1.6, oil 1.2.
+  - China's moves copper 1.4 and the Nasdaq 1.35.
+  - Canada's 1.4-1.7 is mostly the US release in the same minute.
+  - The others 0.85-1.4.
+
+**B. WHICH WAY: does the surprise (actual vs forecast) say where the market goes?** The surprise is
+signed for the market: positive = the market moves the way the surprise says for its currency (a
+strong US number: the dollar UP, gold, silver, the Nasdaq and BTC DOWN). Rank correlation with the
+15-minute move (train / forward), and how often a big surprise (|z| >= 1) moved its way:
+
+| market | high releases | critical releases |
+|---|---|---|
+| gold | 0.50 (0.45 / 0.55), 81% | 0.33 (0.19 / 0.47), 62% |
+| silver / platinum | 0.43, 74% / 0.38, 79% | 0.31 / 0.36 |
+| USDJPY / EURUSD / USDCHF / NZDUSD | 0.49 / 0.47 / 0.48 / 0.48, 74-80% | 0.33-0.37 |
+| GBPUSD / AUDUSD / USDCAD, the crosses | 0.30-0.44 | 0.32-0.43 |
+| the Nasdaq (from 2021-12) | 0.19 | 0.43, 78% |
+| BTC | 0.10 | 0.26, 68% |
+| copper | 0.17 (0.00 / 0.28: not consistent) | 0.14 (-0.12 / 0.37) |
+| oil, gas, softs | -0.07 to +0.07 | -0.05 to +0.14 |
+
+- Both halves agree for gold, silver, the FX pairs (p = 0.0005 each).
+- Gold 2007-18 is weaker: 0.13 (high), 0.20 (critical), 55-58% its way.
+
+**C. CAN IT BE TRADED? No. The move is over in five minutes.**
+- **The two rules:** follow the surprise (|z| >= 1) or follow the first five minutes' move
+  (>= 0.05 DATR). In at five minutes after the release. Out after an hour, or a 0.15 / 0.30 DATR
+  bracket for 4 hours. Twice the usual cost.
+- **0 of 324 cells pass** (market x rule x level x exit), 0 of 288 on the official releases, 0 of 12
+  on gold 2007-18.
+- **Pooled over every market, before costs:** following the move earns 0.000 DATR in the next hour,
+  following the surprise +0.002. After costs both are -0.08.
+- **Near misses:** 5 of 324 cells were positive in both halves, 2 of them above their placebo, and
+  none survived removing its best 5 trades.
+
+**D. OUR STRATEGIES AROUND NEWS (their saved trades, 2007 to 2025-04)**
+- **The gold round-number run past, by the news in the hour BEFORE entry:**
+  - none: +0.085R (1,148 trades);
+  - low: -0.04 (125); medium: +0.06 (94);
+  - high: +0.21 (141); critical: +0.07 (108).
+  - Its placebo (the same trade at made-up levels) is lower at every level.
+- **Open DURING a medium-or-higher release:** -0.17 to -0.52R a trade, but the made-up levels do
+  the same (-0.23 to -0.36). And "during" is partly decided by the result: this trade's losers last
+  longer, so they meet more news. Only the placebo comparison is fair.
+- **The filters, judged by the rule fixed in advance** (better in both halves than all trades, by
+  more than the same filter does to the placebo):
+  - 6 of 42 strategy x filter cells pass, where chance gives about 6.
+  - The 4h early break (1h closes) after high news in the hour before: +0.16 / +0.21R on 64 / 54
+    trades, against +0.11 / +0.04 for all. But its 5m version, the alerts' own, goes the other way.
+- **Checked afterwards, with only what is KNOWN AT ENTRY** (a high or critical release from 30
+  minutes before to 60 after the entry; scheduled, so known):
+  - skipping it changes the gold round-number trade by -0.005 / -0.003R a trade, and the made-up
+    levels by -0.007 / -0.002;
+  - it changes the 4h early break by +0.004 / -0.028R.
+  - News makes no difference to these strategies on average.
+
+**E. THE BEST DYNAMIC STRATEGY: nothing dynamic passed.**
+- Neither a news trade (C) nor a news filter (D) passed.
+- The best strategy stays the static one: going with a touched gold round number (above), then
+  the 4h early break.
+- What news is good for here:
+  - knowing WHEN the market will move hard (A);
+  - which way the first minutes go once the number is out (B);
+  - which markets do not care (oil, gas and softs, except for their own reports).
+
 ## ROUND NUMBERS, THE REAL FILLS (2026-11-23) — on Dukascopy's ticks the run past survives its real fills; round numbers do not fill worse
 
 The user: "yes start option 2". Dukascopy's ticks (bid and ask) for every hour a 2024-26 touch of
@@ -987,6 +1095,7 @@ two to six percentage points — is the whole result. Nothing in the search clos
 | **Round numbers, more ways** (14 commodities hourly; gold in 7 other currencies as a placebo; the close through; going with the touch; as a breakout filter) | ✗ nothing that pays (but see ✓: going with the touch on 1m gold passed out of sample) | Commodity bounce 43.8% vs 43.0% (the fixed prediction fails); gold in other currencies nothing, so gold's dollar pause is real but still breaks even. Price runs 0.15 DATR PAST a touched round number more often (14/14 commodities, 7/7 5m markets, 3/7 placebo currencies), but the with-the-move trade is +0.03R on gold 5m and negative elsewhere; a breakout filter at fresh round levels +0.12R (se 0.10) |
 | **Level bounce on 1m** (limit order AT a swing low / pullback / S/R / trendline / yesterday's low, tight stop, 3-10R, with or early in HH-HL structure; BTC, gold, Nasdaq, EURUSD, USDJPY) | ✗ worse than random timing | -0.04 to -0.14R a trade BEFORE costs on all 5 markets; random entries with the same stops/targets +0.02 to +0.15; exact swing points and yesterday's levels worse than a price 1.5 ATR away; a 0.15-ATR stop pays ~1.1R a trade in costs; every market's best train pick negative once its best 10 trades are removed |
 | **News blackout** (no new trade 30 min either side of USD critical news), trendline strategy | ✗ no effect | 11 of 1,194 trades touched; +0.023R/trade train, -0.007 forward, t 0.93 |
+| **Trading the news reaction** (follow the surprise or the first five minutes' move, in five minutes after; 27 markets 2019-25, the official releases 2022-26, gold 2007-18) | ✗ the move is over in five minutes | 0 of 324 / 288 / 12 cells pass; pooled before costs +0.000 / +0.002 DATR an hour; news known at entry changes the round-number trade by -0.005R a trade (see "NEWS AND THE MARKETS") |
 | **Reversion to the pre-news price on 8:30 news days** (his "A+" setup) | ✗ | -0.091R a trade, -0.035R even before costs; news days no better than quiet days; his entries = the metronome |
 | **Free headline feeds as the reason behind sharp moves** (FinancialJuice RSS + Telegram, Walter Bloomberg, investingLive, four Google News searches, Fed, State Dept, White House; 8.5 days, 22-30 Oct 2026) | ✗ no source beats chance | 52 sharp Gold / USDJPY / BTC moves vs the same keyword matching on random moments (same day; 1-3 h away): best investingLive 46% vs 40%, Walter 33% vs 26-29% (p 0.07), FinancialJuice 65% vs 64-65%, Google News 92-98% vs 89-99%. As a SPEED source FinancialJuice RSS is first on 93% of 1,372 shared stories and reaches us in ~43 s |
 | Hour-of-day / weekday filters | ✗ | No quarter-to-quarter persistence; trained pick ranked 110/127 out-of-sample |

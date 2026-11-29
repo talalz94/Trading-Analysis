@@ -3519,3 +3519,42 @@ instant").
     - the download writes only whole fetches and resumes.
     16 mutants, all caught. Four only after their test cases were added: the spread before, beating
     made-up, the lows, and a window's second hour.
+- **29 Nov: two server fixes** (the user: "do 1"), committed 2cc4243, NOT deployed:
+  - a headline download whose kept connection had closed is asked once more at once (142 of
+    FinancialJuice's 176 failures and all 66 of its Telegram copy's, 6-23 Nov), never after a
+    timeout;
+  - an empty later Dukascopy page ends the download with every bar kept instead of failing it
+    (19 IndexErrors in 19 days). Docs: ALERTS.md (outage table, known limits), NEWS.md.
+- **29-30 Nov: NEWS AND THE MARKETS, NEWS AND OUR STRATEGIES** (the user: "how well the
+  correlation of news has been on different strategies and commodities and news severity and whats
+  our best dynamic strategy is so far, be through please"). `experiments/news_effects.py`
+  (`python -m experiments.news_effects`, `... report`). Verdict in docs/WHAT_WORKS.md, "NEWS AND
+  THE MARKETS".
+  - DATA FETCHED FIRST: 5m candles 2019-01 .. 2026-11 for 14 commodities (Dukascopy; platinum from
+    2021-11, palladium 2021-07), 10 pairs and BTC (Binance), through get_ohlcv into the research
+    cache (~1 h, one at a time). A code with a slash is saved in a SUBFOLDER:
+    data/dukascopy_spot_COPPER.CMD/USD_5m.parquet (cache_path does it; the loader finds it).
+  - PRE-REGISTERED (9be8df3), then ONE CHANGE (7c9ae4b), on coverage alone: quiet comparison days
+    had counted LOW releases, and at 8:30 New York no day was quiet, so gold kept 0% of its
+    critical 8:30 releases (CPI, payrolls, retail sales, PPI). Quiet = no medium+ release within
+    2 h (the alerts' news floor): 87% kept at 15 min, 59% at 4 h. First run kept in
+    results/news_effects/first_run/.
+  - A SIZE: critical releases move FX 3-4.6x normal, the Nasdaq 3.1, gold 2.9, silver 2.7, BTC
+    2.3, copper 2.2, oil 1.3-1.5, gas and softs ~1.0; the same 2022-26 and for gold 2007-18. Oil
+    and gas move on their OWN reports (WTI 2.1x, gas 4.6x at 5 min).
+  - B SIGN: a surprise says which way for gold (high: 0.50, 81% of big ones its way), silver,
+    platinum, every FX pair (0.30-0.49), the Nasdaq (critical 0.43), less BTC (0.26); not oil,
+    gas, softs; both halves agree. Gold 2007-18 weaker (0.13-0.20).
+  - C TRADE: none of 324 + 288 + 12 cells passes. From five minutes after, following the move or
+    the surprise earns +0.000 / +0.002 DATR an hour before costs. The reaction is over by then.
+  - D STRATEGIES: by the news in the hour before entry the round-number trade is positive at every
+    level; held through news it loses (-0.17..-0.52R), but so do made-up levels, and "during"
+    depends on how long a trade lasted (its result). Filters: 6 of 42 pass, chance ~6. CHECKED
+    AFTER, with what is KNOWN AT ENTRY (a high/critical release -30..+60 min): -0.005 / -0.003R a
+    trade for the round-number trade. News changes nothing for our strategies on average.
+  - E: no dynamic strategy passed; the best stays the static round-number run past.
+  - GOTCHA: tagging a trade by news "during" it, from its real exit time, is a lookahead on its
+    result (losers and winners last different times). Use a window known at entry.
+  - Tests: tests/test_news_effects.py (12). 20 rules broken on purpose, all caught (one of my
+    first mutants was equivalent and was redone; three were missed until their cases were added:
+    a release exactly an hour before entry, the bracket's tie, halves from real trades only).

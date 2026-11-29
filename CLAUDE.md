@@ -1113,6 +1113,27 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   fetch 4, then 2, then 1 at a time. SURVIVES: +0.063R a trade with a $0.20
 │                        #   spread + the slip, +0.030 on Dukascopy's own $0.61 spread; made-up -0.02 /
 │                        #   -0.06. Round fills no worse (slip $0.29 at both, median jump $0.07)
+├── news_effects.py      # (2026-11-30) NEWS AND THE MARKETS, NEWS AND OUR STRATEGIES (the user: "how
+│                        #   well the correlation of news has been on different strategies and
+│                        #   commodities and news severity"). 27 markets on 5m 2019-26 (gold, 14
+│                        #   commodities, 10 pairs, BTC, the Nasdaq), Forex Factory's archive 2019 -
+│                        #   2025-04 + the official US releases 2022-26 + gold 2007-18. A SIZE: the
+│                        #   move after a release from the last close before it vs the median at the
+│                        #   same LOCAL clock time on QUIET days (no medium+ release within 2 h: the
+│                        #   first rule counted low ones and left 8:30 New York no quiet day, fixed in
+│                        #   7c9ae4b, first run kept). B SIGN: the lead release's surprise z signed for
+│                        #   the market (+ base currency, - quote). C TRADE: follow the surprise / the
+│                        #   first 5 min, in 5 min after, 2x cost, vs a quiet-day placebo. D: the saved
+│                        #   trades of the round-number / trendline / bounce studies tagged by news
+│                        #   before and during, filters F1-F3 vs their placebo. Critical news: FX 3-4.6x
+│                        #   normal, the Nasdaq 3.1, gold 2.9, BTC 2.3, oil 1.5, gas/softs ~1; oil and
+│                        #   gas on their OWN reports (2.1x / 4.6x). The surprise says which way for
+│                        #   gold (0.50 on high), silver, every pair, the Nasdaq; not oil, gas, softs.
+│                        #   0 of 624 news-trade cells pass: over in 5 min. News known at entry
+│                        #   changes the round-number trade by -0.005R: no filter. "DURING" FROM THE
+│                        #   REAL EXIT IS A LOOKAHEAD on the result. strategy_trades(window) is the
+│                        #   loader of every saved trade set, with `side` (the run past's side +1 is a
+│                        #   SHORT); filter_table(filters=) judges any filter dict
 ├── fvg_magnet.py        # (2026-11-12) do OLD unfilled 4h/1D FVGs pull price back? The race to the gap's
 │                        #   CE vs a MIRROR level the same distance on the other side (+ a drift placebo:
 │                        #   the same race at random nearby times), 1:2/1:1/2:1 trades, fill depth vs a
@@ -1887,7 +1908,25 @@ THE TWO SERVER FIXES (`test_alerts.py`, `test_alerts_news.py`, 29 Nov):
   logged, and archived as ONE row; closed twice running it fails (the next source is asked);
 - a ReadTimeout or a ConnectTimeout is not asked again in the same tick.
 
-7 mutants, all caught. **1505 passed, 9 skipped.**
+7 mutants, all caught.
+
+NEWS EFFECTS (`test_news_effects.py`, 30 Nov):
+- the base is the close of the 5m candle ending at the release (a minute off the grid rounds
+  down), the move is in daily ranges, a missing candle is no move;
+- the normal is the same NEW YORK clock time on the days before (8:30 is 12:30 UTC in summer and
+  13:30 in winter), only quiet days, never a later day, and needs 15 of them;
+- a day is quiet unless a medium-or-higher release is near (a low one is not news);
+- the surprise is signed by the leg its currency is (the quote flips it), the lead release is the
+  highest level then payrolls first, no direction means no surprise;
+- the rank correlation and its permutation p;
+- the bracket takes the stop when a candle reaches both, ends on time, mirrors for a short;
+- the news trades go in five minutes after at twice the cost, the placebo on a quiet day;
+- a cell passes only positive in both halves, above its placebo, without its best 5, with 30
+  trades a half, its side chosen on train;
+- trades are tagged by the news an hour (exactly) before and during them, the filters keep what
+  they say, a filter helps only beyond the placebo, halves come from the real trades.
+
+20 mutants, all caught. **1505 passed, 9 skipped.**
 
 ## 12. Known limitations / honest caveats
 
