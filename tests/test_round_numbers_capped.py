@@ -164,3 +164,25 @@ def test_the_decision_is_the_pre_registered_one(monkeypatch):
     # all touches together the removed trades lost, but on the round ones they were winners
     v = C.verdict(_o(-0.9, -0.9, round_removed=0.4))
     assert v["passes"].iloc[:4].all() and not v["passes"].iloc[4] and not v["passes"].iloc[-1]
+
+
+def test_the_old_years_decision_is_the_one_fixed():
+    idx = pd.MultiIndex.from_product([list(C.OLD_PERIODS), ["round"], ["SKIP 0.5", "SKIP 0.1"]])
+    t = pd.DataFrame({"speed a year": [1.0, 2.0, 1.0, 1.5]}, index=idx)
+    assert C.old_verdict(t)["passes"].iloc[-1]
+    t.loc[("2016-24", "round", "SKIP 0.1"), "speed a year"] = 0.9       # slower in one period
+    assert not C.old_verdict(t)["passes"].iloc[-1]
+
+
+def test_the_old_table_keeps_what_each_cap_says():
+    rows = []
+    for i, (jump, r) in enumerate([(0.05, 0.5), (0.2, -1.0), (0.6, -1.0), (0.05, 0.5), (0.08, 0.5)]):
+        rows.append({"status": "ok", "t_ns": pd.Timestamp("2010-03-01", tz="UTC").value + i * 86400 * NS,
+                     "grid": 0, "jump": jump, "slip": 0.0, "spread": 0.3, "r": r, "risk": 5.0,
+                     "A": 100.0, "slip_1s": 0.0})
+    t = C.old_table(pd.DataFrame(rows))
+    assert t.loc[("2006-15", "round", "PLAIN"), "trades"] == 5
+    assert t.loc[("2006-15", "round", "SKIP 0.5"), "trades"] == 4
+    assert t.loc[("2006-15", "round", "SKIP 0.1"), "trades"] == 3
+    assert t.loc[("2006-15", "round", "SKIP 0.0015 DATR"), "trades"] == 3      # 0.15 at a DATR of 100
+    assert t.loc[("2006-15", "round", "SKIP 0.1"), "R after 0.20 + slip"] == pytest.approx(0.5 - 0.04)

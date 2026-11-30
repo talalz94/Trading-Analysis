@@ -391,5 +391,112 @@ class Capped:
         return limit_table(self.o)
 
 
+
+
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+# THE OLD YEARS (2026-12-01, later): does a tighter cap hold on 2006 - Jun 2024's ticks?
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+# The user, 1 Dec: "17.5 months is too long ... build upon what works". On 2024-26 SKIP $0.10 made
+# +0.147R a trade on 170 of 293 round touches (speed 3.7x the plain order's) but was not the rule
+# fixed before. FIXED BEFORE ANY OLD TICK IS MEASURED:
+#   - the touches: every 2006 - Jun 2024 touch of the headline trade (round_numbers_1m's saved
+#     old-years trades), measured exactly as round_numbers_ticks measures 2024-26 (the trigger as
+#     MT5 makes it, jump, slip, Dukascopy's spread), ticks in data/xauusd_ticks; a touch whose
+#     window reaches an hour whose bid ticks do not give every old 1m candle's high and low is
+#     left out;
+#   - the orders: PLAIN, SKIP $0.50, $0.25, $0.10 (filled at the trigger tick), R after $0.20 +
+#     the slip;
+#   - SKIP $0.10 REPLACES SKIP $0.50 if its speed (trades a year x mean^2 / variance) on the ROUND
+#     touches is higher in 2006-15 AND in 2016 - Jun 2024. Reported: the same with Dukascopy's
+#     spread, PLAIN against SKIP $0.50 per period, the made-up touches, and a cap scaled to the
+#     day's range (0.0015 DATR, $0.10 at 2024-26's typical DATR) instead of dollars.
+OLD_PERIODS = {"2006-15": ("2006-01-01", "2016-01-01"), "2016-24": ("2016-01-01", "2024-07-01")}
+OLD_CAPS = (0.50, 0.25, 0.10)
+SCALED_CAP = 0.0015
+
+
+def old_touches() -> pd.DataFrame:
+    tr = pd.read_parquet(G.OUT / "trades_old.parquet")
+    x = G._pick(tr, "1m old", "Gold", T.HEADLINE, G.HEADLINE)
+    return x[x["own"]].reset_index(drop=True)
+
+
+def check_hours_old(hours, m1: Optional[pd.DataFrame] = None) -> pd.DataFrame:
+    """round_numbers_ticks.check_hours against the OLD 1m candles."""
+    m1 = G._folder("Gold old") if m1 is None else m1
+    orig = G.load
+    G.load = lambda *a, **k: m1
+    try:
+        return T.check_hours(hours)
+    finally:
+        G.load = orig
+
+
+def measure_old(tc: pd.DataFrame, verbose: bool = True) -> pd.DataFrame:
+    """T.measure year by year (memory), then the whole-hour rule."""
+    parts = []
+    years = pd.to_datetime(tc["t_ns"], utc=True).dt.year
+    for y in sorted(years.unique()):
+        x = tc[years == y].reset_index(drop=True)
+        parts.append(T.measure(x, T.load_ticks(T.hours_needed(x))))
+        if verbose:
+            print(f"  {y}: {len(x)} touches", flush=True)
+    m = pd.concat(parts, ignore_index=True)
+    check = check_hours_old(T.hours_needed(m))
+    m.loc[T.not_whole(m, check), "status"] = "hour not whole"
+    return m
+
+
+def _speed_a_year(x: np.ndarray, years: float) -> float:
+    x = np.asarray(x, float)
+    return float(len(x) / years * x.mean() ** 2 / x.var(ddof=1)) if len(x) > 2 else np.nan
+
+
+def old_table(m: pd.DataFrame) -> pd.DataFrame:
+    """Each order per period and kind: trades, R after $0.20 + slip and on Dukascopy's spread,
+    speed a year."""
+    k = T.with_costs(m[m["status"] == "ok"])
+    rows = {}
+    for per, (a, b) in OLD_PERIODS.items():
+        yrs = (pd.Timestamp(b) - pd.Timestamp(a)).days / 365.25
+        lo, hi = pd.Timestamp(a, tz="UTC").value, pd.Timestamp(b, tz="UTC").value
+        z = k[(k["t_ns"] >= lo) & (k["t_ns"] < hi)]
+        for kind, x in (("round", z[z["grid"] == 0]), ("made-up", z[z["grid"] > 0])):
+            orders = [("PLAIN", np.ones(len(x), bool))]
+            orders += [(f"SKIP {c:g}", (x["jump"] <= c + 1e-9).to_numpy()) for c in OLD_CAPS]
+            orders += [("SKIP 0.0015 DATR", (x["jump"] <= SCALED_CAP * x["A"] + 1e-9).to_numpy())]
+            for name, keep in orders:
+                y = x[keep]
+                rows[(per, kind, name)] = {
+                    "trades": len(y), "of touches": len(x),
+                    "R after 0.20 + slip": round(float(y["R 0.20 + slip"].mean()), 3),
+                    "R after Dukascopy": round(float(y["R dukascopy"].mean()), 3),
+                    "speed a year": round(_speed_a_year(y["R 0.20 + slip"], yrs), 2)}
+    return pd.DataFrame(rows).T
+
+
+def old_verdict(t: pd.DataFrame) -> pd.DataFrame:
+    rows = []
+    for per in OLD_PERIODS:
+        a, b = t.loc[(per, "round", "SKIP 0.1"), "speed a year"], t.loc[(per, "round", "SKIP 0.5"),
+                                                                       "speed a year"]
+        rows.append((f"{per}: speed SKIP $0.10 / SKIP $0.50", f"{a:.2f} / {b:.2f}", ">", bool(a > b)))
+    out = pd.DataFrame(rows, columns=["test", "value", "rule", "passes"]).set_index("test")
+    out.loc["VERDICT: SKIP $0.10 replaces SKIP $0.50"] = ["", "", bool(out["passes"].all())]
+    return out
+
+
+def run_old(verbose: bool = True) -> pd.DataFrame:
+    m = measure_old(old_touches(), verbose)
+    m.to_parquet(OUT / "fills_old.parquet", index=False)
+    t = old_table(m)
+    if verbose:
+        with pd.option_context("display.width", 250, "display.max_columns", 30):
+            print(f"\n== status\n{T.status_table(m).to_string()}\n\n== verdict\n"
+                  f"{old_verdict(t).to_string()}\n\n== orders\n{t.to_string()}")
+    return m
+
+
 if __name__ == "__main__":
-    run()
+    import sys
+    run_old() if len(sys.argv) > 1 and sys.argv[1] == "old" else run()
