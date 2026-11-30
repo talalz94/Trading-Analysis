@@ -228,6 +228,24 @@ strong US number: the dollar UP, gold, silver, the Nasdaq and BTC DOWN). Rank co
 - **Near misses:** 5 of 324 cells were positive in both halves, 2 of them above their placebo, and
   none survived removing its best 5 trades.
 
+**HOW FAST IT IS PRICED IN** (added 30 Nov 2026, the user: "or are you saying the news at the
+time we receive it, is already factored in the price?"). Gold on 1-minute candles around every high
+and critical US release 2007-2025, `news_effects.speed_table()` / `release_spreads()`, descriptive:
+- **Distance from the last price before a critical release** (daily ranges; $ at a $40 range):
+  - 0.12 after 1 minute ($4.84);
+  - 0.17 after 5; 0.23 after 15; 0.30 after 60.
+  - High releases: 0.06 / 0.09 / 0.13 / 0.20.
+- **What comes after the first minute, in the first minute's direction:** +0.006 to +0.008 daily
+  ranges ($0.23-0.33; se 0.005-0.011), indistinguishable from nothing.
+- **After a big surprise (|z| >= 1):** minutes 1-15 add +0.02 in the surprise's direction (high
+  releases: se 0.007), about $0.8-1.0 at a $40 range.
+- **The spread then** (Dukascopy's ticks, 131 releases 2024-26, medians):
+  - $0.55 before;
+  - $1.31 in the first 10 seconds, $0.89 in the first minute, $0.67 in minutes 1-5;
+  - the widest tick in the first minute, $4.38.
+- **So by the time an alert can be acted on, the news is in the price.** What still follows the
+  first minute is about the size of the spread at that moment.
+
 **D. OUR STRATEGIES AROUND NEWS (their saved trades, 2007 to 2025-04)**
 - **The gold round-number run past, by the news in the hour BEFORE entry:**
   - none: +0.085R (1,148 trades);

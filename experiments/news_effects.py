@@ -810,6 +810,100 @@ def _htf_sets(R1: Path) -> List[pd.DataFrame]:
 
 
 # ═════════════════════════════════════════════════════════════════════════════════════════════
+# ADDED 2026-11-30: HOW FAST IS IT PRICED IN? (the user: "or are you saying the news at the time
+# we receive it, is already factored in the price?") Descriptive: no trade rule is chosen from it.
+# ═════════════════════════════════════════════════════════════════════════════════════════════
+SPEED_MINUTES = (1, 2, 3, 5, 10, 15, 30, 60)
+
+
+def speed_rows(P0: np.ndarray, P: Dict[int, np.ndarray], A: np.ndarray, z: np.ndarray) -> dict:
+    """For releases with every minute present: the average distance from the last price before
+    the release after k minutes, and what the move FROM MINUTE 1 adds with the first minute's
+    direction (and, for |z| >= 1, with the surprise's), in daily ranges."""
+    out = {"releases": len(P0)}
+    for k in SPEED_MINUTES:
+        out[f"away after {k} min"] = round(float(np.mean(np.abs(P[k] - P0) / A)), 4)
+    first = np.sign(P[1] - P0)
+    big = np.isfinite(z) & (np.abs(z) >= Z_MIN)
+    for k in (5, 15, 60):
+        cont = first * (P[k] - P[1]) / A
+        out[f"1st minute's way, min 1-{k}"] = round(float(cont.mean()), 4)
+        out[f"  se {k}"] = round(float(cont.std(ddof=1) / np.sqrt(len(cont))), 4)
+        cs = np.sign(z[big]) * (P[k][big] - P[1][big]) / A[big]
+        out[f"surprise's way (|z|>=1), min 1-{k}"] = round(float(cs.mean()), 4) if len(cs) else np.nan
+    out["big surprises"] = int(big.sum())
+    return out
+
+
+def speed_table(start: str = "2007-01-01", end: str = COMPLETE[1]) -> pd.DataFrame:
+    """Gold on 1m candles around every high / critical US release of the complete calendar."""
+    from experiments.dukascopy_1m import load
+    parts = []
+    for folder, lo, hi in (("data/xauusd_1m_old", start, "2024-07-01"),
+                           ("data/xauusd_1m", "2024-07-01", end)):
+        d = load(ROOT / folder)[["open_time", "close"]].copy()
+        d["open_time"] = pd.to_datetime(d["open_time"], utc=True)
+        parts.append(d[(d["open_time"] >= lo) & (d["open_time"] < hi)])
+    g = pd.concat(parts).drop_duplicates("open_time").sort_values("open_time")
+    end_1m = g["open_time"].astype("int64").to_numpy() + MIN_NS
+    c = g["close"].to_numpy(float)
+
+    def at(t):
+        j = np.searchsorted(end_1m, t, "left")
+        jj = np.clip(j, 0, len(end_1m) - 1)
+        return np.where((j < len(end_1m)) & (end_1m[jj] == t), c[jj], np.nan)
+    m5 = load_5m("Gold", start, end)
+    cal = calendar()
+    t = pd.to_datetime(cal["t"], utc=True)
+    ev = cal[(t >= pd.Timestamp(start, tz="UTC")) & (t < pd.Timestamp(end, tz="UTC"))]
+    mo = moments(ev, "Gold")
+    mo = mo[mo["rank"] >= 3].reset_index(drop=True)
+    T = mo["T"].to_numpy(np.int64)
+    i5 = at_end(candle_ends(m5), floor5(T))
+    A = np.where(i5 >= 0, m5["A"].to_numpy(float)[np.clip(i5, 0, None)], np.nan)
+    P0 = at(T)
+    P = {k: at(T + k * MIN_NS) for k in SPEED_MINUTES}
+    ok = np.isfinite(P0) & np.isfinite(A) & (A > 0)
+    for k in SPEED_MINUTES:
+        ok &= np.isfinite(P[k])
+    rows = {}
+    for lvl, rk in (("critical", 4), ("high", 3)):
+        s = ok & (mo["rank"].to_numpy() == rk)
+        rows[lvl] = speed_rows(P0[s], {k: v[s] for k, v in P.items()}, A[s],
+                               mo["z"].to_numpy(float)[s])
+    return pd.DataFrame(rows)
+
+
+def release_spreads() -> pd.DataFrame:
+    """Gold's spread (Dukascopy's ticks, 2024-26) around the US high / critical releases that
+    fall inside the tick hours we hold: before, the first 10 s, the first minute, minutes 1-5."""
+    import glob
+    cal = calendar()
+    rel = cal[(cal["currency"] == "USD") & (cal["rank"] >= 3)]["T"].to_numpy(np.int64)
+    rows = []
+    for f in sorted(glob.glob(str(ROOT / "data" / "xauusd_ticks" / "*.parquet"))):
+        stem = Path(f).stem[:10]
+        h0 = pd.Timestamp(f"{stem[:4]}-{stem[4:6]}-{stem[6:8]} {stem[8:10]}:00", tz="UTC").value
+        inside = rel[(rel >= h0 + 10 * MIN_NS) & (rel < h0 + 59 * MIN_NS)]
+        if not len(inside):
+            continue
+        tk = pd.read_parquet(f)
+        tt = pd.to_datetime(tk["t"], utc=True).astype("int64").to_numpy()
+        sp = (tk["ask"] - tk["bid"]).to_numpy(float)
+        for r in inside:
+            w = {"before (-10..-1 min)": (r - 10 * MIN_NS, r - MIN_NS),
+                 "first 10 s": (r, r + 10 * 10**9), "first minute": (r, r + MIN_NS),
+                 "minutes 1-5": (r + MIN_NS, r + 5 * MIN_NS)}
+            row = {k: float(np.median(sp[(tt >= a) & (tt < b)])) if ((tt >= a) & (tt < b)).any()
+                   else np.nan for k, (a, b) in w.items()}
+            m = (tt >= r) & (tt < r + MIN_NS)
+            row["widest in the first minute"] = float(sp[m].max()) if m.any() else np.nan
+            rows.append(row)
+    d = pd.DataFrame(rows)
+    return d.median().round(2).to_frame(f"median over {len(d)} releases ($)")
+
+
+# ═════════════════════════════════════════════════════════════════════════════════════════════
 # RUNNING IT
 # ═════════════════════════════════════════════════════════════════════════════════════════════
 def run_market(name: str, cal: pd.DataFrame, scope: str = "complete") -> Tuple[pd.DataFrame,

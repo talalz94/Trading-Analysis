@@ -260,3 +260,21 @@ def test_a_day_is_quiet_unless_a_medium_or_higher_release_is_near():
     assert not N.quiet(np.array([t15]), np.array([t15 + 5 * MIN]), rel)[0]
     allrel, _ = N.release_times(ev, ("USD",))                  # tagging still sees every level
     assert len(allrel) == 2
+
+
+def test_the_speed_rows_measure_distance_and_what_follows_the_first_minute():
+    # two releases: one runs on after its first minute, one gives half of it back
+    P0 = np.array([100.0, 100.0])
+    path = {1: [102.0, 98.0], 2: [102.5, 98.5], 3: [103.0, 99.0], 5: [104.0, 99.0],
+            10: [104.0, 99.0], 15: [105.0, 99.0], 30: [105.0, 99.0], 60: [106.0, 99.0]}
+    P = {k: np.array(v) for k, v in path.items()}
+    A = np.array([10.0, 10.0])
+    z = np.array([2.0, np.nan])                       # only the first has a (big) surprise
+    r = N.speed_rows(P0, P, A, z)
+    assert r["away after 1 min"] == pytest.approx(0.2)            # (2 + 2) / 10 / 2
+    assert r["away after 60 min"] == pytest.approx((0.6 + 0.1) / 2)
+    # minute 1 -> 5 with the first minute's way: +2 for the first, -1 (back up) for the second
+    assert r["1st minute's way, min 1-5"] == pytest.approx((0.2 - 0.1) / 2)
+    assert r["surprise's way (|z|>=1), min 1-15"] == pytest.approx(0.3)
+    assert r["big surprises"] == 1
+
