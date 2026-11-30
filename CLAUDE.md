@@ -1124,6 +1124,15 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   the removed far fills were worse even before costs; LIMIT (waiting) is
 │                        #   worse, LIMIT $0 = MT5's stop-limit = no gain. SKIP $0.10 +0.147R, not fixed
 │                        #   before (a lead). Engine check: 99.8% of plain trades agree with the 1m study
+├── long_bias.py         # (2026-12-01) A WEEK AHEAD: the trend over the last L weeks (4 = the Money Flow
+│                        #   Map's monthly view, 52 = classic momentum) and a news surprise score per
+│                        #   currency (medium+ surprises signed for the currency, halving every 4 weeks;
+│                        #   base - quote, minus the dollar's for dollar-priced markets) as the side of a
+│                        #   weekly equal-risk trade on 17 markets (hourly 2005-26; weeks from Sunday
+│                        #   22:00 UTC). Rules BEFORE (9d5b08b): NW t >= 2, both halves (2016), beat 95%
+│                        #   of placebos (signals moved 52+ weeks). ALL THREE FAIL (t 0.43 / 0.87 / 0.62;
+│                        #   nothing since 2016). The 1-week trend REVERSES (t -2.21); the 12-week news
+│                        #   score t 2.29 is a lead (reported, not judged). No filter for the gold trade
 ├── news_effects.py      # (2026-11-30) NEWS AND THE MARKETS, NEWS AND OUR STRATEGIES (the user: "how
 │                        #   well the correlation of news has been on different strategies and
 │                        #   commodities and news severity"). 27 markets on 5m 2019-26 (gold, 14
@@ -1949,6 +1958,18 @@ A CAPPED ORDER (`test_round_numbers_capped.py`, 1 Dec):
 - the pre-registered decision and each way it fails.
 
 11 mutants, all caught.
+
+LONG-HORIZON BIAS (`test_long_bias.py`, 1 Dec):
+- the trend and the risk use only the weeks before (the week's own jump is in neither);
+- the news score counts only releases before the week's start (one AT the start is the next
+  week's), only medium and up, halving every half-life; a pair = base minus quote, a
+  dollar-priced market = minus the dollar's;
+- the trade = sign x return over risk, less half a round trip on each change (a flip costs twice);
+- a lookahead signal passes all three tests, noise does not, and one right only from 2016 fails
+  the halves;
+- Newey-West t; the filter keeps agreeing trades and is adopted only when faster in every period.
+
+9 mutants, all caught.
 
 THE TWO SERVER FIXES (`test_alerts.py`, `test_alerts_news.py`, 29 Nov):
 - an empty later Dukascopy page ends the download with every bar kept and no sleep, while the

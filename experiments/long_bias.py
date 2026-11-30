@@ -48,6 +48,13 @@ EVERYTHING BELOW WAS FIXED BEFORE ANY OF IT WAS MEASURED.
   REPORTED, NOT JUDGED: each market's own result, the other L and half-lives, the rank correlation
     of each signal with the next week's return.
 
+RESULT (docs/WHAT_WORKS.md, "LONG-HORIZON BIAS FROM THE NEWS AND THE TREND"): all three judged
+signals FAIL. Trend 4 weeks t 0.43 (+0.027 before 2016, -0.014 from it), trend 52 weeks t 0.87
+(+0.025 / +0.002), news 4-week half-life t 0.62 (+0.022 / +0.002), each below its placebos' 95th
+(1.66-1.80). Reported: the 1-week trend REVERSES (t -2.21, both halves); the 12-week news score
+t 2.29 in both halves -- a lead, one of five reported variants, placebos not run. No filter adopted
+on the gold trade (4 weeks helped 2024-26, +0.144R vs +0.086R, and hurt the old second half).
+
     python -m experiments.long_bias           (~2 min)
     L = LongBias(); L.signals() / .markets(name) / .filters()
 """

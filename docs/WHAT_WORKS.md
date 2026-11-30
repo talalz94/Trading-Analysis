@@ -27,6 +27,53 @@
 
 ---
 
+## LONG-HORIZON BIAS FROM THE NEWS AND THE TREND (2026-12-01) — no: a week ahead, neither the news surprise score nor the monthly or yearly trend leans the right way dependably; last week's move gives a little back
+
+The user (30 Nov): "so news is not accurate info or it doesnt help with our style of trading? im
+thinking both, long and short term to form trade biases" -- and the same of the Money Flow Map.
+Every earlier test looked minutes to hours ahead; this looks a week ahead.
+`experiments/long_bias.py`; rules and pass/fail committed (9d5b08b) before anything was measured.
+
+- **The trade every signal is judged by:**
+  - each week (from Sunday 22:00 UTC), long or short each of 17 markets by the signal's sign;
+  - the markets: gold, ten currency pairs, silver, copper, WTI, platinum, BTC and the S&P 500;
+  - sized to equal risk, held one week, with costs on every change of position.
+  - Results are in units of a week's typical move.
+- **The signals:**
+  - A, THE TREND: the market's own move over the last 4 weeks (the Money Flow Map's monthly view)
+    and over the last 52 (the classic "momentum" of the research papers).
+  - B, THE NEWS SURPRISE SCORE: every medium-or-higher release's surprise, signed for its
+    currency, fading by half every 4 weeks; a pair = its base currency's score minus its quote's.
+  - B runs 2007 to Apr 2025, where releases still carry forecasts.
+
+| 2005-2026 (B: 2007 - Apr 2025), after costs | weeks | a week | Sharpe a year | t (Newey-West) | before 2016 | from 2016 | placebos' 95th | verdict |
+|---|---|---|---|---|---|---|---|---|
+| A, trend 4 weeks (judged) | 1,116 | +0.006 | 0.08 | 0.43 | +0.027 | −0.014 | 1.69 | **FAIL** |
+| A, trend 52 weeks (judged) | 1,090 | +0.013 | 0.18 | 0.87 | +0.025 | +0.002 | 1.80 | **FAIL** |
+| B, news, 4-week half-life (judged) | 936 | +0.011 | 0.15 | 0.62 | +0.022 | +0.002 | 1.66 | **FAIL** |
+| A, trend 1 week (reported) | 1,116 | −0.031 | −0.46 | −2.21 | −0.046 | −0.017 | | the wrong way |
+| A, trend 26 weeks (reported) | 1,116 | +0.025 | 0.35 | 1.65 | +0.047 | +0.004 | | |
+| B, news, 12-week half-life (reported) | 936 | +0.042 | 0.58 | 2.29 | +0.053 | +0.032 | | a lead |
+
+- **THE VERDICT FIXED BEFORE THE RUN: all three judged signals FAIL.**
+  - The trend made a little before 2016 and nothing since.
+  - The news score made a little in both halves, but no more than the same signal moved to the
+    wrong weeks (the placebos).
+- **Last week's move gives a little back** (t −2.21, both halves): the weekly version of what the
+  Money Flow Map's hourly view showed. Fading it was not tested as a trade.
+- **The one lead: a slow news score** (surprises fading over 12 weeks). t 2.29, positive before and
+  from 2016. But it was one of five reported variants, not the one fixed in advance, and its
+  placebos were not run. It needs testing on fresh releases (forecasts after Apr 2025 are being
+  collected by the server's feed log).
+- **As a filter on the gold round-number trade, none is adopted.**
+  - The 4-week trend helped 2024-26 (+0.144R a trade kept against +0.086R).
+  - But it hurt the old years' second half (+0.018R against +0.065R).
+- **By market, nothing stands out beyond chance.** BTC trends (4 weeks t 2.32, 52 weeks t 1.92) and
+  gold's 52 weeks has t 1.90, among 51 market x signal cells.
+- **In plain words:** the news and the money flow describe the market accurately. As a lean for the
+  next week they have not been dependable since 2016. Use them to understand what is moving, not to
+  choose the side of a trade.
+
 ## ROUND NUMBERS, A CAPPED ORDER (2026-12-01) — refuse a fill more than $0.50 past the number: the gold trade makes +0.086R instead of +0.063R, about 1.7x faster; waiting for the price to come back is worse
 
 The user (30 Nov): the gold round-number trade "will take too long to be fruitful"; cheaper fills

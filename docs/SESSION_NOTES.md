@@ -3618,3 +3618,12 @@ instant").
     tick within a microsecond (Dukascopy's ticks are milliseconds apart), not by exact match.
   - Tests: tests/test_round_numbers_capped.py (7). 11 rules broken on purpose, all caught (a buy
     limit filling on the bid instead of the ask only after a tick with the bid back and the ask not).
+  - STEP 5, A WEEK AHEAD (the user asked about LONG-term biases from news and the money flow):
+    `experiments/long_bias.py`, rules before (9d5b08b). Trend 4w / 52w and a news surprise score
+    (4-week half-life) as the side of a weekly equal-risk trade on 17 markets: ALL FAIL (t 0.43 /
+    0.87 / 0.62; a little before 2016, nothing since). Reported: the 1-week trend reverses (t -2.21);
+    a 12-week news score t 2.29 in both halves -- a lead for when the server's feed log has a year of
+    forecasts. No filter for the gold trade. Tests: tests/test_long_bias.py (6), 9 mutants caught.
+  - DOWNLOADS: `experiments/dukascopy_1m.py` now uses the alerts' `_DukascopyRequests` (one
+    certificate store, kept connections): 20-25 s a month -> 3-8 s. At that pace Dukascopy refuses
+    bursts (str > float in the library), so it backs off 3/6/9/12 s; three lanes ran clean.
