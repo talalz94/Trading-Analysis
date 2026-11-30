@@ -27,6 +27,25 @@
 
 ---
 
+## HOW MUCH TO RISK A TRADE IN A CHALLENGE (2026-12-01) — betting a share of the room left above the floor is NOT better; in today's market a fixed 2.5% gives the shortest wait, about 9 months to get funded
+
+`experiments/prop_sizing.py`, rules committed (9c9df24) before the run. The gold trade with the
+capped order's cost; two-step, no time limit. Score: months per pass = median months to pass /
+the share that pass (about the wait to get funded when a failed challenge is restarted).
+
+| challenges started | fixed 2% | fixed 2.5% (chosen) | room f 0.3 (chosen) |
+|---|---|---|---|
+| 2016-19 | 69% pass, 26.5 months -> 38.2 | 51%, 22.4 -> 43.7 | 100%, 69.8 -> 69.8 |
+| 2020 - Jun 2024 | 76%, 7.8 -> 10.3 | **60%, 5.4 -> 9.0** | 100%, 24.9 -> 24.9 |
+
+- **ROOM SIZING IS NOT ADOPTED:** slower in both judging eras.
+  - Its 100% "pass" is misleading: an account that shrinks its bets near the floor almost never
+    fails, it stalls for years.
+  - It was chosen on 2006-15 by a fluke (1.7 months).
+- **Today's best is a higher fixed bet:** 2.5% a trade passes 60% of the time, in 5.4 months; about
+  9 months to get funded counting restarts, against 10.3 at 2%. The cost of the extra failures is
+  only the challenge fee.
+
 ## MAKING THE GOLD TRADE FASTER: EXITS, ACTIVE MARKETS, PAIRS AT TWICE THE SIZE (2026-12-01) — a farther target is faster in the old years but not in 2024-26; skipping quiet markets is slower; EUR/USD at twice the size pays a little
 
 The user (1 Dec): "so your best strategy is still taking 17.5 months to pass? we need to do better

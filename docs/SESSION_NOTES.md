@@ -3656,3 +3656,9 @@ instant").
     still downloading): NOT confirmed -- slower than the $0.50 cap in 2006-15 (0.79 vs 0.86) and
     2016-24 (0.11 vs 0.26). The $0.50 cap IS confirmed (beats the plain order in both halves).
     Old fills: slip $0.175, Dukascopy spread $0.40, risk $5.6 -> costs 0.067R a trade.
+  - BET SIZE (experiments/prop_sizing.py, rules 9c9df24): room sizing (f x balance above the floor)
+    NOT adopted -- it never formally fails, it stalls (100% "pass" after 25-70 months). Fixed 2.5%
+    is today's fastest: 60% pass in 5.4 months, ~9 months to get funded counting restarts (2% ->
+    10.3). prop_firm._phase takes room=0 by default (unchanged; 9 tests).
+  - BOTTOM LINE OF 1 DEC: every trade-side idea failed or was small; the trade is gold + the $0.50
+    cap; about 8-9 months in today's market. Going faster needs a stronger edge than any found.
