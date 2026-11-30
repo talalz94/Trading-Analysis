@@ -24,6 +24,10 @@ INTERVALS = {"1m": "INTERVAL_MIN_1", "1h": "INTERVAL_HOUR_1"}
 
 def fetch_period(code: str, a: pd.Timestamp, b: pd.Timestamp, interval: str = "1m") -> pd.DataFrame:
     import dukascopy_python as d
+    from quant.alerts.feeds import _DukascopyRequests
+    # kept connections and ONE certificate store (quant/alerts/feeds.py): the library's own
+    # requests parse the CA file for every page, ~4 s of CPU each -- most of a month's download
+    d.requests = _DukascopyRequests
     raw = d.fetch(code, getattr(d, INTERVALS[interval]), d.OFFER_SIDE_BID,
                   a.to_pydatetime(), b.to_pydatetime(), max_retries=3)
     df = raw.reset_index()
