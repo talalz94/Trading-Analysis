@@ -27,6 +27,68 @@
 
 ---
 
+## THE MONEY FLOW MAP'S IDEA, AS A BIAS AND A FILTER (2026-11-30) — a strong move does not keep going (the last hour gives a little back), the risk score gives no lean, and as a filter it does no better than chance
+
+The user: "also you can test whether this idea, contained in this app, helps us with our strategy,
+bias, filtering".
+- **The app** (Desktop/Talal/Money Flow Map) reads each market's move over a window in units of its
+  own typical move for that window and clock time (its z, "sigma"). It draws "flows" from markets
+  sold to markets bought, and gives a risk-on / risk-off score.
+- **The rebuild:** `experiments/money_flow_test.py` rebuilds that read on 5m candles 2019-26 from
+  the S&P 500, the Nasdaq, US T-bonds, the VIX (from Oct 2022), the dollar index, BTC, ETH and gold.
+  Its sigma and risk score match the app's own functions on this PC (tested).
+- **Committed first:** the rules were committed before any measurement (b957516).
+
+**1. Does a flow keep going?** At every hour, each market's z for the last hour (1H) and for the
+day so far (TODAY) was set against its next 1 and 4 hours, on 10 markets.
+- **The null fixed in advance (z shuffled within each day) was BIASED here.**
+  - A shuffled pair can join a forward hour to a LATER score of the same day, one that already
+    contains that hour (TODAY sums the day so far).
+  - Its band sat at +0.02 to +0.24, so all 40 cells read "reverses" against it.
+  - The cells were judged again after the run, against z shuffled among the same clock hour of
+    OTHER days, which cannot overlap. A test shows the bias on made-up data.
+- **15 of the 40 cells REVERSE in both halves, and none continues** (chance: about 0.05 of a cell).
+- **The last hour's unusual move gives a little back.** Rank correlation with the next hour (train
+  / forward):
+  - gold -0.037 / -0.022;
+  - silver -0.052 / -0.044;
+  - BTC -0.069 / -0.060, ETH -0.057 / -0.055;
+  - EURUSD -0.040 / -0.027.
+  - Nothing for oil, copper, the Nasdaq, the S&P 500 or USDJPY.
+- **The day's move so far:** a little back in BTC and ETH (every cell), silver and EURUSD (the
+  next hour); nothing for gold.
+- **So money "flowing in" does not keep flowing.** The read describes what happened.
+
+**Can that reversal be traded?** (checked after the run) Going against an hour of |z| >= 2, for the
+next hour:
+- before costs: +0.3 to +1.5 basis points (gold, BTC, EURUSD, the Nasdaq);
+- after costs: negative in every forward cell (gold -0.4 bp, BTC -1.5, EURUSD -0.4, the Nasdaq -0.6).
+- No.
+
+**2. Does the risk score give a lean?** Against the next 1-4 hours:
+- gold +0.003 / -0.012, the Nasdaq -0.007 / +0.014, USDJPY about 0;
+- BTC -0.03 / -0.02, the opposite of risk-on: BTC's own reversal, since it is part of the score.
+- No reliable lean.
+
+**3. As a filter on our strategies** (their saved trades 2019-26, judged by the news study's rule:
+better in both halves, by more than it does to the placebo):
+- **7 of 42 cells pass, where chance gives about 6.**
+- **"With the flow" (side x z >= 0.5) helped 5 of the 6 trendline-break sets.** For the 4h early
+  break on 1h closes: +0.17 / +0.20R on 132 / 132 trades, against +0.09 / +0.12 for all; its
+  placebo +0.06 / -0.09. A break in the same direction as the day's move does better. But the sets
+  share their lines, and the count is what chance gives.
+- **On the gold round-number trade it HURTS:**
+  - with the flow: -0.035 / -0.010R a trade;
+  - against it: -0.014 / -0.021;
+  - the risk agreeing: -0.08 / +0.06.
+
+**VERDICT:**
+- The app is a good DESCRIPTION of where markets moved unusually.
+- Its read does not say where they go next, and it does not improve our best strategy.
+- One lead to watch: trendline breaks taken only in the direction of the day's move.
+- A methodology lesson: a within-day shuffle is biased for any score that sums the day so far or
+  overlaps the forward window. Shuffle across days at the same hour instead.
+
 ## THE BEST PROP-FIRM STRATEGY (2026-11-30) — the gold round-number trade at 1-1.5% a trade, in a challenge with NO time limit; passing takes one to three years, and a 30-day limit fails everything here
 
 The user: "after that automatically work on the best prop firm trading strategy".
@@ -1157,6 +1219,7 @@ two to six percentage points — is the whole result. Nothing in the search clos
 | **Level bounce on 1m** (limit order AT a swing low / pullback / S/R / trendline / yesterday's low, tight stop, 3-10R, with or early in HH-HL structure; BTC, gold, Nasdaq, EURUSD, USDJPY) | ✗ worse than random timing | -0.04 to -0.14R a trade BEFORE costs on all 5 markets; random entries with the same stops/targets +0.02 to +0.15; exact swing points and yesterday's levels worse than a price 1.5 ATR away; a 0.15-ATR stop pays ~1.1R a trade in costs; every market's best train pick negative once its best 10 trades are removed |
 | **News blackout** (no new trade 30 min either side of USD critical news), trendline strategy | ✗ no effect | 11 of 1,194 trades touched; +0.023R/trade train, -0.007 forward, t 0.93 |
 | **Trading the news reaction** (follow the surprise or the first five minutes' move, in five minutes after; 27 markets 2019-25, the official releases 2022-26, gold 2007-18) | ✗ the move is over in five minutes | 0 of 324 / 288 / 12 cells pass; pooled before costs +0.000 / +0.002 DATR an hour; news known at entry changes the round-number trade by -0.005R a trade (see "NEWS AND THE MARKETS") |
+| **Money flow (the Money Flow Map's read)**: a market's unusual move as a sign of where it goes next; the risk-on / risk-off score as a lean; either as a filter on our strategies (10 markets, 5m 2019-26) | ✗ describes, does not predict | The last hour's unusual move gives a little BACK (rank corr -0.02 to -0.07 with the next hour, gold / BTC / EURUSD, both halves) and fading it loses after costs; the risk score leans nowhere (|corr| <= 0.03); 7 of 42 filter cells pass, ~6 by chance, and it hurts the gold round-number trade (see "THE MONEY FLOW MAP'S IDEA") |
 | **Reversion to the pre-news price on 8:30 news days** (his "A+" setup) | ✗ | -0.091R a trade, -0.035R even before costs; news days no better than quiet days; his entries = the metronome |
 | **Free headline feeds as the reason behind sharp moves** (FinancialJuice RSS + Telegram, Walter Bloomberg, investingLive, four Google News searches, Fed, State Dept, White House; 8.5 days, 22-30 Oct 2026) | ✗ no source beats chance | 52 sharp Gold / USDJPY / BTC moves vs the same keyword matching on random moments (same day; 1-3 h away): best investingLive 46% vs 40%, Walter 33% vs 26-29% (p 0.07), FinancialJuice 65% vs 64-65%, Google News 92-98% vs 89-99%. As a SPEED source FinancialJuice RSS is first on 93% of 1,372 shared stories and reaches us in ~43 s |
 | Hour-of-day / weekday filters | ✗ | No quarter-to-quarter persistence; trained pick ranked 110/127 out-of-sample |

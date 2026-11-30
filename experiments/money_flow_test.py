@@ -323,19 +323,13 @@ def shuffled_null(x: np.ndarray, y: np.ndarray, day: np.ndarray, n: int = SHUFFL
     rx, ry = _ranks_within(x), _ranks_within(y)
     rx, ry = rx - rx.mean(), ry - ry.mean()
     d = np.sqrt((rx ** 2).sum() * (ry ** 2).sum())
-    order = np.argsort(day, kind="stable")
-    day_s = day[order]
-    starts = np.flatnonzero(np.r_[True, day_s[1:] != day_s[:-1]])
-    bounds = np.r_[starts, len(day_s)]
+    base = np.argsort(day, kind="stable")      # every position, grouped by day
     out = np.empty(n)
-    rxo = rx[order]
-    ryo = ry[order]
+    perm = np.empty_like(rx)
     for k in range(n):
-        perm = rxo.copy()
-        for a, b in zip(bounds[:-1], bounds[1:]):
-            if b - a > 1:
-                perm[a:b] = perm[a:b][rng.permutation(b - a)]
-        out[k] = (perm * ryo).sum() / d if d > 0 else np.nan
+        o = np.lexsort((rng.random(len(day)), day))   # grouped by day, random within it
+        perm[base] = rx[o]                     # each position gets a value of its own day
+        out[k] = (perm * ry).sum() / d if d > 0 else np.nan
     return out
 
 
@@ -359,6 +353,106 @@ def judge(x: np.ndarray, y: np.ndarray, day: np.ndarray, half: np.ndarray, seed:
     out["verdict"] = ("continues" if signs == [1, 1] else "reverses" if signs == [-1, -1]
                       else "nothing")
     return out
+
+
+# ── ADDED AFTER THE RUN (2026-11-30): the within-day null is biased for these scores ──────────
+# A shuffled pair can join a forward hour to a LATER z of the same day, and that z already holds
+# the forward hour (TODAY sums the day so far; 1H at t+1h IS the forward hour). So the null sits at
+# +0.02..+0.24 and every real correlation "reverses" against it -- all 40 cells of test 1. This
+# null shuffles z among the SAME clock hour of OTHER days: no pair can share a window.
+def other_day_null(x: np.ndarray, y: np.ndarray, T: np.ndarray, n: int = 200,
+                   seed: int = 0) -> np.ndarray:
+    """The rank correlation of y with x shuffled among the same UTC clock hour of other days."""
+    rng = np.random.default_rng(seed)
+    rx, ry = _ranks_within(x), _ranks_within(y)
+    rx, ry = rx - rx.mean(), ry - ry.mean()
+    d = np.sqrt((rx ** 2).sum() * (ry ** 2).sum())
+    hour = (np.asarray(T, np.int64) // H_NS) % 24
+    base = np.argsort(hour, kind="stable")
+    out = np.empty(n)
+    perm = np.empty_like(rx)
+    for k in range(n):
+        o = np.lexsort((rng.random(len(hour)), hour))
+        perm[base] = rx[o]
+        out[k] = (perm * ry).sum() / d if d > 0 else np.nan
+    return out
+
+
+def judge_clean(x, y, T, half) -> dict:
+    """Test 1-2's rule against the other-day null."""
+    out, signs = {}, []
+    for hf in ("train", "fwd"):
+        k = (half == hf) & np.isfinite(x) & np.isfinite(y)
+        if k.sum() < 50:
+            out[f"corr {hf}"] = np.nan
+            signs.append(0)
+            continue
+        rho = NE.spearman(x[k], y[k])
+        lo, hi = np.nanpercentile(other_day_null(x[k], y[k], T[k]), [2.5, 97.5])
+        out[f"corr {hf}"] = round(rho, 4)
+        out[f"null {hf}"] = f"{lo:+.4f}..{hi:+.4f}"
+        signs.append(1 if rho > hi else -1 if rho < lo else 0)
+    out["verdict"] = ("continues" if signs == [1, 1] else "reverses" if signs == [-1, -1]
+                      else "nothing")
+    return out
+
+
+def fade_table(markets=("Gold", "Silver", "BTC", "ETH", "EURUSD", "USDJPY", "NAS100")
+               ) -> pd.DataFrame:
+    """Trading the one-hour reversal: after an hour of |1H z| >= 2 or 3, against it for the next
+    hour, at each market's usual cost (news_effects' costs; ETH 3 bp)."""
+    split = pd.Timestamp(SPLIT, tz="UTC").value
+    rows = []
+    for m in markets:
+        s = Series(frame(m))
+        T = hours_of(s)
+        T = T[T >= pd.Timestamp(START, tz="UTC").value]
+        z1, _ = z_1h(s, T, calendar_of(m))
+        p0, p1 = s.at(T, 2), s.at(T + H_NS, 2)
+        ret = np.log(p1 / p0)
+        cost = (NE.cost_of(m, p0) / p0) if m in NE.MARKETS else np.full(len(p0), 3e-4)
+        for thr in (2.0, 3.0):
+            k = np.isfinite(z1) & (np.abs(z1) >= thr) & np.isfinite(ret)
+            g = -np.sign(z1[k]) * ret[k]
+            net = g - cost[k]
+            fw = T[k] >= split
+            for name, sel in (("train", ~fw), ("fwd", fw)):
+                if sel.sum() < 20:
+                    continue
+                rows.append({"market": m, "|z| >=": thr, "half": name, "trades": int(sel.sum()),
+                             "before costs bp": round(1e4 * float(g[sel].mean()), 2),
+                             "after costs bp": round(1e4 * float(net[sel].mean()), 2)})
+    return pd.DataFrame(rows)
+
+
+def clean_check(verbose: bool = True) -> None:
+    """Tests 1 and 2 again against the other-day null, and the fade table."""
+    board = Board()
+    split = pd.Timestamp(SPLIT, tz="UTC").value
+    rows1, rows2 = [], []
+    for m in TEST_MARKETS:
+        s = Series(frame(m))
+        T = hours_of(s)
+        T = T[(T >= pd.Timestamp(START, tz="UTC").value)]
+        cal = calendar_of(m)
+        z1, sig = z_1h(s, T, cal)
+        zt = z_today(s, T, cal)
+        half = np.where(T < split, "train", "fwd")
+        rk = board.risk(T) if m in RISK_SIGN else None
+        for h in HORIZONS:
+            f = forward(s, T, h, sig)
+            for name, z in (("1H", z1), ("TODAY", zt)):
+                rows1.append({"market": m, "z": name, "ahead h": h, **judge_clean(z, f, T, half)})
+            if rk is not None:
+                rows2.append({"market": m, "ahead h": h, "risk-on should": RISK_SIGN[m],
+                              **judge_clean(rk, f, T, half)})
+    pd.DataFrame(rows1).to_csv(OUT / "test1_other_day_null.csv", index=False)
+    pd.DataFrame(rows2).to_csv(OUT / "test2_other_day_null.csv", index=False)
+    fade_table().to_csv(OUT / "fade_one_hour.csv", index=False)
+    if verbose:
+        for f in ("test1_other_day_null", "test2_other_day_null", "fade_one_hour"):
+            table = pd.read_csv(OUT / f"{f}.csv").to_string()
+            print("\n== " + f + "\n" + table)
 
 
 # ═════════════════════════════════════════════════════════════════════════════════════════════
@@ -474,5 +568,7 @@ def report() -> None:
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "report":
         report()
+    elif len(sys.argv) > 1 and sys.argv[1] == "clean":
+        clean_check()
     else:
         run()

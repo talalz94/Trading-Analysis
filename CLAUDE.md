@@ -24,7 +24,10 @@
 > [`docs/SEARCH_PLAN.md`](docs/SEARCH_PLAN.md) is the plan that was executed and
 > [`docs/STRATEGY_SEARCH_LOG.md`](docs/STRATEGY_SEARCH_LOG.md) the full phase-by-phase evidence.
 > **Four methodology rules now bind all research here:** difference every forward-return screen
-> against a within-day-shuffled null (`experiments/null_control.py`); make every entry compete
+> against a within-day-shuffled null (`experiments/null_control.py`) -- EXCEPT for a score that sums
+> the day so far or overlaps the forward window: there the shuffle pairs a move with a later score
+> that already holds it, and the null is biased (shuffle across days at the same clock hour instead,
+> `experiments/money_flow_test.other_day_null`); make every entry compete
 > against the `time_entry` metronome; count survivors against `n_configs x 0.5^n_windows`; and trim
 > the top K trades, not just the top one, before believing a fat-tailed result.
 
@@ -64,7 +67,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1505 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1533 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -1134,6 +1137,20 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   REAL EXIT IS A LOOKAHEAD on the result. strategy_trades(window) is the
 │                        #   loader of every saved trade set, with `side` (the run past's side +1 is a
 │                        #   SHORT); filter_table(filters=) judges any filter dict
+├── money_flow_test.py   # (2026-11-30) THE MONEY FLOW MAP'S IDEA (the user's app, Desktop/Talal/Money Flow
+│                        #   Map) as a bias and a filter: its z (1H = the last hour over the robust RMS of
+│                        #   the same New York hour +-30 min on 20 comparable days; TODAY = since the 17:00
+│                        #   roll vs the same clock) and its risk score rebuilt on 5m 2019-26 (S&P 500,
+│                        #   Nasdaq, T-bond, VIX from 2022-10, dollar index, BTC, ETH, gold; credit and
+│                        #   the stablecoin share left out, renormalised as the app does) -- robust_rms and
+│                        #   risk_composite PROVED EQUAL to the app's own functions (tests import them when
+│                        #   the app is on this PC). A flow does NOT continue: the last hour gives a little
+│                        #   back (-0.02..-0.07, gold/BTC/EURUSD), too small to fade after costs; the risk
+│                        #   score leans nowhere; as a filter 7 of 42 cells pass (~6 by chance) and it
+│                        #   hurts the gold round-number trade. THE PRE-REGISTERED WITHIN-DAY NULL WAS
+│                        #   BIASED for these cumulative scores (all 40 cells "reversed"): other_day_null /
+│                        #   judge_clean / `... clean` shuffle across days at the same hour (added after
+│                        #   the run, named). Lead: trendline breaks only WITH the day's move (5 of 6 sets)
 ├── prop_firm.py         # (2026-11-30) THE BEST PROP-FIRM STRATEGY: the saved trades of the gold round-number
 │                        #   run past (RN; +SLIP = the tick study's $0.29), the 4h early break (TL) and both
 │                        #   (COMBO), each vs its placebo, through TWO_STEP (+10/+5%, 5% daily from the
@@ -1762,7 +1779,11 @@ True absolute multi-zone partials (`zone_partials`) would need a per-trade TP-re
   (2024-07 →) so the studies that read that folder are unchanged; gold TICKS (bid + ask) for the
   1,267 hours round_numbers_ticks needs, in data/xauusd_ticks/ (324 MB); the economic calendar in data/news/
   (archive 2007 → 2025-04 repaired, 83k events, 5 MB in all). Fits in RAM; the challenge is
-  compute, solved by the JIT engine. The alerts monitor does NOT use this cache -- it keeps its own
+  compute, solved by the JIT engine. 5m 2019-01 → 2026-11 (fetched 29-30 Nov 2026 for the news and
+  money-flow studies): 14 commodities (a code with a slash, e.g. COPPER.CMD/USD, is saved in a SUBFOLDER
+  data/dukascopy_spot_COPPER.CMD/USD_5m.parquet; platinum from 2021-11, palladium 2021-07), 10 FX pairs,
+  BTC and ETH (Binance), US500, NAS100, the VIX (VOL.IDX/USD, from 2022-10), the dollar index
+  (DOLLAR.IDX/USD) and US T-bonds (USTBOND.TR/USD). The alerts monitor does NOT use this cache -- it keeps its own
   few weeks of 5m bars in alerts/state/bars/.
 
 ## 10. How to run
@@ -1951,7 +1972,22 @@ PROP FIRM (`test_prop_firm.py`, 30 Nov):
 - two phases in turn, then a funded year paying 80% monthly without the payout reading as a loss;
 - the value per attempt counts the fee, its refund only with a payout, over decided runs only.
 
-10 mutants, all caught. **1505 passed, 9 skipped.**
+10 mutants, all caught.
+
+MONEY FLOW (`test_money_flow_test.py`, 30 Nov):
+- the same New York clock time before, across a clock change; a session belongs to the day its
+  17:00 New York close ends; the last 17:00 roll;
+- the robust RMS IS the app's own (`moneyflow.stats.robust_rms`, 40 random cases) and the risk
+  score IS the app's composite (`moneyflow.flow.risk_composite`, 300 random z sets with gaps and
+  clipping) -- both skip when the app is not on the PC;
+- a steady market reads one sigma and a faster hour three, from candles closed by then only;
+  TODAY is floored at an hour; too little history is no z;
+- a flow "continues" only beyond the within-day null in both halves, and a day-level drift alone
+  is not one; the other-day null cannot pair a move with a later score that contains it (the
+  biased null reads a cumulative score with no effect as "reverses");
+- the filters keep what they say.
+
+14 mutants, all caught (+1 after the vectorised shuffle). **1533 passed, 9 skipped.**
 
 ## 12. Known limitations / honest caveats
 

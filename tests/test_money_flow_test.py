@@ -157,3 +157,22 @@ def test_the_filters_keep_what_they_say():
     # gold long in risk-off yes, in risk-on no; gold short in risk-on yes; BTC long in risk-on
     # yes, BTC short in risk-on no; EURUSD not judged; -19 is not yet leaning risk-off
     assert keep["M3 the risk agrees"] == [True, False, True, True, False, False, False]
+
+
+def test_the_other_day_null_cannot_pair_a_move_with_a_later_score_that_contains_it():
+    # a "TODAY" score is the day's sum so far; the next hour's move is part of every later score
+    # that day. The within-day shuffle pairs moves with those later scores and reads a correlation
+    # the real (aligned) pairing does not have; shuffling across days at the same hour cannot
+    rng = np.random.default_rng(11)
+    days, hours = 400, 24
+    step = rng.normal(size=(days, hours))
+    today = np.cumsum(step, axis=1)                         # the score at each hour's close
+    fwd = np.roll(step, -1, axis=1)                         # the next hour's move
+    x, y = today[:, :-1].ravel(), fwd[:, :-1].ravel()
+    day = np.repeat(np.arange(days), hours - 1)
+    T = (day * 24 + np.tile(np.arange(hours - 1), days)) * M.H_NS
+    half = np.where(day < days // 2, "train", "fwd")
+    assert M.judge(x, y, day, half)["verdict"] == "reverses"           # the biased null
+    assert M.judge_clean(x, y, T, half)["verdict"] == "nothing"        # independent steps
+    lo, hi = np.percentile(M.other_day_null(x, y, T, n=100), [2.5, 97.5])
+    assert -0.03 < lo < hi < 0.03

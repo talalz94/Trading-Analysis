@@ -3581,3 +3581,23 @@ instant").
   - A firm's 2-minute news rule blocks ~5% of these trades at about their average R: harmless.
   - Tests: tests/test_prop_firm.py (8). 10 rules broken on purpose, all caught (the trailing floor
     only once a test held trades overnight every day, since its two update sites take turns).
+- **30 Nov: THE MONEY FLOW MAP'S IDEA** (the user: "also you can test whether this idea, contained
+  in this app, helps us with our strategy, bias, filtering" -- Desktop/Talal/Money Flow Map).
+  `experiments/money_flow_test.py` (`python -m experiments.money_flow_test`, `... clean`,
+  `... report`). Verdict in docs/WHAT_WORKS.md, "THE MONEY FLOW MAP'S IDEA".
+  - DATA FETCHED: 5m 2019-01 .. 2026-11 for US500 (E_SandP-500), NAS100 (E_NQ-100), VOL.IDX/USD (the
+    VIX: Dukascopy has it only from 2022-10-05), DOLLAR.IDX/USD, USTBOND.TR/USD, ETHUSDT (Binance).
+  - THE APP'S MATHS rebuilt from its source (moneyflow/stats.py, flow.py) and PROVED EQUAL: the tests
+    import the app's robust_rms and risk_composite when it is on the PC (python -I hides the user
+    site-packages, where tzdata lives: the app's clock then refuses to import).
+  - PRE-REGISTERED (b957516); before the run the within-day shuffle was vectorised (lexsort by day
+    then a random key: the same null, ~100x faster: the Python loop over days was ~86M steps).
+  - THE PRE-REGISTERED NULL WAS BIASED: within a day a forward hour gets paired with a LATER score
+    that already holds it (TODAY sums the day; 1H at t+1h is the forward hour). Null bands +0.02 ..
+    +0.24, so all 40 continuation cells read "reverses". Added after the run, named: other_day_null
+    (the same clock hour of OTHER days) -- bands ~ +-0.01..0.02. A test shows the bias on a made-up
+    cumulative score with no effect. THE PROJECT'S RULE 1 now carries this caveat (CLAUDE.md top).
+  - RESULT: no continuation; the last hour reverses a little (gold -0.037/-0.022, BTC -0.069/-0.060,
+    EURUSD -0.040/-0.027), too small to fade after costs; the risk score leans nowhere; filters 7 of
+    42 (~6 chance); with-the-flow helped 5 of 6 trendline-break sets (a lead) and hurt the gold
+    round-number trade.
