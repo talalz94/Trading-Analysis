@@ -100,6 +100,7 @@ def _walk(o, h, l, c, k_ev, L, side, A, t1, t2, back, horizon):
     filled = np.zeros(q, np.bool_)
     r = np.full(q, np.nan)
     risk = np.full(q, np.nan)
+    xi = np.full(q, -1, np.int64)
     for i in range(q):
         k = k_ev[i]
         s = side[i]
@@ -202,18 +203,22 @@ def _walk(o, h, l, c, k_ev, L, side, A, t1, t2, back, horizon):
         if ph != 3:
             got += size * d * (c[last] - e) / rk
         r[i] = got
-    return filled, r, risk
+        xi[i] = last
+    return filled, r, risk, xi
 
 
 def walk_trades(df: pd.DataFrame, ev: pd.DataFrame, t1: float, t2: float, back: float,
                 cost_fn) -> pd.DataFrame:
     """One row per filled approach: R before and after costs (cost_fn(entry price) in price)."""
     o, h, l, c = (df[x].to_numpy(float) for x in ("open", "high", "low", "close"))
-    f, r, rk = _walk(o, h, l, c, ev["k"].to_numpy(np.int64), ev["level"].to_numpy(float),
-                     ev["side"].to_numpy(np.int64), ev["A"].to_numpy(float), t1, t2, back,
-                     G.HORIZON["1m"])
+    f, r, rk, xi = _walk(o, h, l, c, ev["k"].to_numpy(np.int64), ev["level"].to_numpy(float),
+                         ev["side"].to_numpy(np.int64), ev["A"].to_numpy(float), t1, t2, back,
+                         G.HORIZON["1m"])
     y = ev.loc[f, G.KEEP].reset_index(drop=True)
     y["r"], y["risk"] = r[f], rk[f]
+    t = df["open_time"].astype("int64").to_numpy()
+    y["t_in"] = t[y["k"].to_numpy(np.int64)] + 60 * 10**9     # the touch candle's close
+    y["t_out"] = t[xi[f]] + 60 * 10**9                       # the exit candle's close
     y["net"] = y["r"] - cost_fn(y["level"].to_numpy(float)) / y["risk"]
     y["win"] = y["r"] > 0
     y["placebo_r"] = np.nan                       # (the comparison table reads the column)

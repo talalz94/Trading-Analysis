@@ -62,8 +62,23 @@ Gold costs $0.30 a round trip ($0.20 + the capped order's $0.10 slip).
   - EUR/USD at twice the size pays a little in both halves. It adds about a fifth to gold's speed
     in 2024-26 and about doubles it in 2016-24, if the two are independent.
   - AUD/USD passes the rule by +0.005R a trade: no use.
-- **Together:** about 1.2x faster in today's market. Two leads could add more: S50, and refusing
-  fills beyond $0.10 (being checked on the 2006-24 ticks).
+- **But in the challenge simulation EUR/USD does not help.** Two-step, no time limit, challenges
+  started 2020 - Jun 2024:
+
+  | | risk a trade | pass | months to pass | per attempt |
+  |---|---|---|---|---|
+  | gold alone (capped order) | 1.5% | 93% | 12.8 | +14.0% |
+  | gold alone | 2% | 76% | 7.8 | +11.0% |
+  | gold alone | 2.5% | 60% | 5.4 | +5.4% |
+  | gold + EUR/USD at the same size | 1% | 73% | 9.9 | +7.3% |
+  | gold + EUR/USD at 0.4 of gold's size | 1.5% | 72% | 9.6 | +11.1% |
+
+  - For the same chance of passing, gold alone at 2% is faster than any mix.
+  - EUR/USD's thin edge adds swings faster than profit, and both are moved by the dollar, so their
+    losses come together. experiments/results/prop_firm/gold_eurusd_rerun.csv.
+- **Where that leaves it:** gold alone, about 8 months at 2% in today's market. The next real gain
+  must come from the edge per trade: refusing fills beyond $0.10 (being checked on the 2006-24
+  ticks) and S50.
 
 ## ROUND NUMBERS ON MORE 1-MINUTE MARKETS, AND THE TARGET (2026-12-01) — the run past is real in the currency pairs too, but no other market pays after costs; gold stays the only one
 

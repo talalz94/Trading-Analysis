@@ -3648,3 +3648,7 @@ instant").
   active-market filter slower everywhere; EUR/USD at twice the size (0.3 / 0.6 DATR) ADOPTED at
   +0.032R a trade, ~1.2x gold's speed in 2024-26. Old-years ticks (2006-24 touches) downloading to
   confirm the $0.10 cap.
+  - IN THE CHALLENGE (two-step, no limit, starts 2020 - Jun 2024): gold alone 2% -> 76% pass, 7.8
+    months; adding EUR/USD x2 (same size or 0.4 of it) is FASTER only by passing less often (72-73%
+    at 9.6-9.9 months, lower value per try): its thin edge adds swings faster than profit and its
+    losses come with gold's (both dollar). The walk now returns each trade's exit candle.

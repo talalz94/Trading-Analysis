@@ -17,7 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 def walk(rows, side=1, t1=0.15, t2=0.3, back=0.3, L=100.0, A=10.0, horizon=50):
     """Candles (o, h, l, c); the touch is candle 0. Returns R (or None when not filled)."""
     o, h, l, c = (np.array(x, float) for x in zip(*rows))
-    f, r, rk = S._walk(o, h, l, c, np.array([0]), np.array([L]), np.array([side]),
+    f, r, rk, _ = S._walk(o, h, l, c, np.array([0]), np.array([L]), np.array([side]),
                        np.array([A]), t1, t2, back, horizon)
     return float(r[0]) if f[0] else None
 
@@ -71,7 +71,7 @@ def test_one_target_is_the_1m_studys_own_trade_on_real_gold():
             ev["side"].to_numpy(np.int64), ev["A"].to_numpy(float))
     for t1 in (0.15, 0.3):
         f0, r0, *_ = G._run_read(*args, t1, 0.3, 1440, 3)
-        f1, r1, _ = S._walk(*args, t1, 0.0, 0.3, 1440)
+        f1, r1, _, _ = S._walk(*args, t1, 0.0, 0.3, 1440)
         assert (f0 == f1).all()
         np.testing.assert_allclose(r1[f1], r0[f0], atol=1e-9)
 
