@@ -35,6 +35,13 @@ C. THE PAIRS, TWICE THE SIZE: EUR/USD (2013 - Nov 2026: data/eurusd_1m_old, then
    t >= 2 (week-clustered).
 REPORTED, NOT JUDGED: each candidate per period and per year, win rates, the trades a year.
 
+RESULT (docs/WHAT_WORKS.md, "MAKING THE GOLD TRADE FASTER"): A NOT ADOPTED -- the choice T30 (speed
+2.88 against 1.04 in 2006-15) was faster in 2016-24 (1.27 / 0.43) but not in 2024-26 (1.31 / 1.82);
+S50 beat T15 in all three periods (2.60 / 0.84 / 2.12), a lead only. B NOT ADOPTED: slower in every
+period. C: EUR/USD ADOPTED (+0.032R, +0.039 / +0.025, t 3.6, speed 0.39 a year), AUD/USD adopted at
++0.005R (worthless), USD/CAD no. (A run first stopped on a missing placebo_r column, which the
+comparison table reads: added, nothing else changed.)
+
     python -m experiments.round_numbers_speed
 """
 from __future__ import annotations
@@ -209,6 +216,7 @@ def walk_trades(df: pd.DataFrame, ev: pd.DataFrame, t1: float, t2: float, back: 
     y["r"], y["risk"] = r[f], rk[f]
     y["net"] = y["r"] - cost_fn(y["level"].to_numpy(float)) / y["risk"]
     y["win"] = y["r"] > 0
+    y["placebo_r"] = np.nan                       # (the comparison table reads the column)
     return y
 
 

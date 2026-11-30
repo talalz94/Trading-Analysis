@@ -27,6 +27,44 @@
 
 ---
 
+## MAKING THE GOLD TRADE FASTER: EXITS, ACTIVE MARKETS, PAIRS AT TWICE THE SIZE (2026-12-01) — a farther target is faster in the old years but not in 2024-26; skipping quiet markets is slower; EUR/USD at twice the size pays a little
+
+The user (1 Dec): "so your best strategy is still taking 17.5 months to pass? we need to do better
+... Lets strategize what works and build upon it". `experiments/round_numbers_speed.py`; rules and
+pass/fail committed (b958985) before anything was measured. SPEED = trades a year x mean^2 /
+variance of R after costs (a challenge's time goes with 1 / speed at the same risk of failing).
+Gold costs $0.30 a round trip ($0.20 + the capped order's $0.10 slip).
+
+| gold, round levels | 2006-15 (choose) | 2016 - Jun 2024 (judge) | Jul 2024 - Nov 2026 (judge) |
+|---|---|---|---|
+| T15, the trade as it is: R / speed | +0.070 / 1.04 | +0.050 / 0.43 | +0.080 / 1.82 |
+| T30, target 0.3 (1:1) | +0.175 / **2.88** | +0.124 / 1.27 | +0.101 / 1.31 |
+| S30, half at 0.15, rest to 0.3, its stop at the entry | +0.113 / 2.27 | +0.080 / 0.97 | +0.083 / 1.78 |
+| S50, half at 0.15, rest to 0.5, its stop at the entry | +0.132 / 2.60 | +0.079 / 0.84 | +0.098 / **2.12** |
+| B. only when gold's range is above its 2-year median (T15) | +0.055 / 0.32 | +0.058 / 0.30 | +0.061 / 0.75 |
+
+- **A, THE EXIT: NOT ADOPTED.**
+  - The rule took the fastest of 2006-15, T30 (1:1). It was faster again in 2016-24 (1.27 against
+    0.43), but slower in 2024-26 (1.31 against 1.82).
+  - A lead, not judged: S50 (half off at the usual target, the rest run to 0.5 with its stop at the
+    entry) beat the trade as it is in all three periods. It was not the rule's choice, so it needs
+    new data before it counts.
+- **B, ACTIVE MARKETS ONLY: NOT ADOPTED.** It is slower in every period: it keeps half the trades
+  and they are no better. The quiet years 2016-19 are not explained by a quiet gold.
+- **C, THE PAIRS AT TWICE THE SIZE** (target 0.3 DATR, stop 0.6; their costs half as large in R):
+
+  | 2013 - Nov 2026 | round trades | R after costs | before 2020 / from 2020 | round − made-up (t) | speed a year | verdict |
+  |---|---|---|---|---|---|---|
+  | EUR/USD | 2,352 | **+0.032** | +0.039 / +0.025 | +0.058 (3.6) | 0.39 | **ADOPTED** |
+  | AUD/USD | 2,504 | +0.005 | +0.006 / +0.004 | +0.045 (2.7) | 0.01 | adopted, worthless |
+  | USD/CAD | 2,452 | −0.008 | −0.007 / −0.009 | +0.035 (1.9) | 0.02 | no |
+
+  - EUR/USD at twice the size pays a little in both halves. It adds about a fifth to gold's speed
+    in 2024-26 and about doubles it in 2016-24, if the two are independent.
+  - AUD/USD passes the rule by +0.005R a trade: no use.
+- **Together:** about 1.2x faster in today's market. Two leads could add more: S50, and refusing
+  fills beyond $0.10 (being checked on the 2006-24 ticks).
+
 ## ROUND NUMBERS ON MORE 1-MINUTE MARKETS, AND THE TARGET (2026-12-01) — the run past is real in the currency pairs too, but no other market pays after costs; gold stays the only one
 
 The user (30 Nov): make the gold round-number trade pay sooner. More markets would add trades.

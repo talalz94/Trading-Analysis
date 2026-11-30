@@ -3640,3 +3640,11 @@ instant").
   - WHERE IT LEAVES THE PLAN: gold with the cap is the trade; more markets do not help at these
     costs; the long-horizon news / trend leans fail. Next candidates: the broker's own spread (the
     user's MT5 tick export), the MT5 script for the capped order, SKIP $0.10 on other years' ticks.
+- **1 Dec, later: "17.5 months is too long ... strategize what works and build upon it".** The
+  arithmetic: time to pass ~ 1 / (trades a year x mean^2 / variance). By era (capped trade, 1.5%):
+  2006-15 15.6 months, 2016-19 34 (the trade made ~0), 2020-24 12.8 (7.8 at 2%, 76% pass).
+  `experiments/round_numbers_speed.py` (rules b958985): the split/farther exits not adopted (T30
+  chosen on 2006-15, slower in 2024-26; S50 beat the trade in all three periods = a lead); the
+  active-market filter slower everywhere; EUR/USD at twice the size (0.3 / 0.6 DATR) ADOPTED at
+  +0.032R a trade, ~1.2x gold's speed in 2024-26. Old-years ticks (2006-24 touches) downloading to
+  confirm the $0.10 cap.
