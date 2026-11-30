@@ -59,7 +59,7 @@ def download(code: str, folder, start: str, end: str, timeout: float = 300,
             continue
         a = per.start_time.tz_localize("UTC")
         b = (per + 1).start_time.tz_localize("UTC")
-        for attempt in range(3):
+        for attempt in range(5):
             t0 = time.perf_counter()
             try:
                 df = pool.submit(fetch_period, code, a, b, interval).result(timeout=timeout)
@@ -72,6 +72,7 @@ def download(code: str, folder, start: str, end: str, timeout: float = 300,
                       flush=True)
                 pool.shutdown(wait=False, cancel_futures=True)
                 pool = ThreadPoolExecutor(max_workers=1)
+                time.sleep(3 * (attempt + 1))           # Dukascopy refuses bursts: back off
         else:
             raise RuntimeError(f"{code} {m} could not be downloaded")
 
