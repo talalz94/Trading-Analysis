@@ -413,7 +413,8 @@ class Capped:
 # RESULT (fills_old_round.parquet; docs/WHAT_WORKS.md "ROUND NUMBERS, A CAPPED ORDER"): SKIP $0.10
 # does NOT replace SKIP $0.50 -- speed 0.79 / 0.86 in 2006-15, 0.11 / 0.26 in 2016-24; SKIP $0.50 beats
 # PLAIN in both (0.86 / 0.67, 0.26 / 0.21). Measured on the round touches as soon as their ticks were
-# whole (1,494 of 1,543; the made-up ones were still downloading -- reported later if at all).
+# whole (1,494 of 1,543). With every hour in (fills_old.parquet, 6,689 of 6,887 touches): the same
+# verdict; made-up levels -0.058 / -0.050R plain / capped in 2006-15, -0.065 / -0.055 in 2016-24.
 OLD_PERIODS = {"2006-15": ("2006-01-01", "2016-01-01"), "2016-24": ("2016-01-01", "2024-07-01")}
 OLD_CAPS = (0.50, 0.25, 0.10)
 SCALED_CAP = 0.0015

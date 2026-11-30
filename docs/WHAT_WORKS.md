@@ -241,6 +241,9 @@ failing it.)
   - SKIP $0.10 is slower than SKIP $0.50 in both halves: it does NOT replace it. The 2024-26 result
     was luck or a recent pattern.
   - SKIP $0.50 is faster than the plain order in both halves, as it was in 2024-26: confirmed.
+  - The made-up levels on the same ticks (5,195 touches) lose after costs: −0.058R a trade plain,
+    −0.050R with the $0.50 cap (2006-15; −0.065 / −0.055 in 2016-24). So with real fills the round
+    levels still beat made-up ones by about +0.1R a trade, and the cap helps both.
   - The old years' fills: median jump $0.045, slip $0.175 on average, Dukascopy's spread $0.40;
     risk only $5.6 a trade then, so costs took 0.067R. On Dukascopy's own spread the old years
     made about nothing.
