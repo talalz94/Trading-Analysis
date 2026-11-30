@@ -67,7 +67,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1554 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1566 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -1131,6 +1131,15 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   BEFORE (9fa20bb). PASS (real) in EURUSD 2013-24 (+0.083, t 4.6), USDCAD,
 │                        #   AUDUSD; AS A TRADE in none (a pair's cost is 0.04-0.06R of the stop, gold's
 │                        #   0.01R); GBPUSD, WTI, silver, copper, US500, platinum FAIL. Target not judged
+├── round_numbers_speed.py # (2026-12-01) FASTER GOLD TRADE (rules b958985): _walk = the 1m trade with one
+│                        #   or TWO targets along the candle path (one target EQUALS round_numbers_1m's,
+│                        #   tested on real gold); returns t_in/t_out. Exits chosen on 2006-15: T30 not
+│                        #   adopted (slower 2024-26), S50 (half at 0.15, rest to 0.5, stop to entry) a
+│                        #   lead; active-market filter slower; EUR/USD x2 (0.3/0.6 DATR) +0.032R adopted
+│                        #   but no help in the challenge (passes faster only by passing less often)
+├── prop_sizing.py       # (2026-12-01) fixed vs ROOM sizing (f x balance above the floor; prop_firm._phase
+│                        #   room=, default 0 unchanged). Rules 9c9df24. Room NOT adopted (it stalls, not
+│                        #   fails); fixed 2.5% = today's shortest wait (~9 months to funded with restarts)
 ├── long_bias.py         # (2026-12-01) A WEEK AHEAD: the trend over the last L weeks (4 = the Money Flow
 │                        #   Map's monthly view, 52 = classic momentum) and a news surprise score per
 │                        #   currency (medium+ surprises signed for the currency, halving every 4 weeks;
@@ -2048,7 +2057,7 @@ MONEY FLOW (`test_money_flow_test.py`, 30 Nov):
   biased null reads a cumulative score with no effect as "reverses");
 - the filters keep what they say.
 
-14 mutants, all caught (+1 after the vectorised shuffle). **1554 passed, 9 skipped** (1 Dec).
+14 mutants, all caught (+1 after the vectorised shuffle). **1566 passed, 9 skipped** (1 Dec, later: + speed 9, capped 2, prop sizing 1).
 
 ## 12. Known limitations / honest caveats
 
