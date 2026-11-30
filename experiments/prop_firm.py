@@ -217,7 +217,7 @@ def mondays(t_first: int, t_last: int) -> np.ndarray:
 # ═════════════════════════════════════════════════════════════════════════════════════════════
 @njit(cache=True)
 def _phase(t_in, t_out, r, day_in, day_out, i0, t_start, t_stop, risk, target, daily, total,
-           trailing, min_days):
+           trailing, min_days, room=0.0):
     """Run one phase from the first trade entered at or after t_start (index search from i0).
     -> (outcome: 1 passed, -1 failed, 0 undecided -- the trades ran out --, the index of the next
     trade, the time it ended). t_stop > 0 is a deadline: an event after it fails the phase."""
@@ -230,6 +230,7 @@ def _phase(t_in, t_out, r, day_in, day_out, i0, t_start, t_stop, risk, target, d
     open_t = np.full(16, np.int64(-1))
     open_r = np.zeros(16)
     open_d = np.zeros(16, np.int64)
+    open_q = np.zeros(16)                             # each open trade's risk (room sizing)
     n_open = 0
     days_traded = 0
     last_trade_day = -1
@@ -256,10 +257,11 @@ def _phase(t_in, t_out, r, day_in, day_out, i0, t_start, t_stop, risk, target, d
                     floor = max(floor, min(1.0, peak_eod - total))
                 cur_day = d
                 day_start = bal
-            bal += risk * open_r[k_ex]
+            bal += (open_q[k_ex] if room > 0 else risk) * open_r[k_ex]
             open_t[k_ex] = open_t[n_open - 1]
             open_r[k_ex] = open_r[n_open - 1]
             open_d[k_ex] = open_d[n_open - 1]
+            open_q[k_ex] = open_q[n_open - 1]
             n_open -= 1
             if bal <= day_start - daily + 1e-12 or bal <= floor + 1e-12:
                 return -1, i, ev_t
@@ -276,13 +278,22 @@ def _phase(t_in, t_out, r, day_in, day_out, i0, t_start, t_stop, risk, target, d
                 floor = max(floor, min(1.0, peak_eod - total))
             cur_day = d
             day_start = bal
-        worst = bal - risk * SLIP_BUFFER_NB * (n_open + 1)
-        if worst <= floor + 1e-12 and n_open == 0:
+        if room > 0:                                  # a share of the room above the floor
+            q = room * (bal - floor)
+            held = 0.0
+            for k in range(n_open):
+                held += open_q[k]
+            worst = bal - SLIP_BUFFER_NB * (held + q)
+        else:
+            q = risk
+            worst = bal - risk * SLIP_BUFFER_NB * (n_open + 1)
+        if worst <= floor + 1e-12 and n_open == 0 and room <= 0:
             return -1, i, t_in[i]                     # can never trade its size again
         if n_open < 16 and worst > day_start - daily + 1e-12 and worst > floor + 1e-12:
             open_t[n_open] = t_out[i]
             open_r[n_open] = r[i]
             open_d[n_open] = day_out[i]
+            open_q[n_open] = q
             n_open += 1
             if d != last_trade_day:
                 days_traded += 1
@@ -369,7 +380,7 @@ def _funded_pay(t_in, t_out, r, day_in, day_out, month_out, i0, t_start, t_stop,
 
 
 def simulate(tr: pd.DataFrame, template: str, limit_days: int, risk_pct: float,
-             starts: Optional[np.ndarray] = None) -> pd.DataFrame:
+             starts: Optional[np.ndarray] = None, room: float = 0.0) -> pd.DataFrame:
     """One row per start: each phase's outcome and time, the funded year's pay and survival."""
     rules = TEMPLATES[template]
     t_in, t_out = tr["t_in"].to_numpy(np.int64), tr["t_out"].to_numpy(np.int64)
@@ -387,7 +398,7 @@ def simulate(tr: pd.DataFrame, template: str, limit_days: int, risk_pct: float,
             stop = t + limit_days * DAY_NS if limit_days else 0
             res, i0, t_end = _phase(t_in, t_out, r, d_in, d_out, 0, t, stop, risk, tgt,
                                     rules["daily"], rules["total"], rules["trailing"],
-                                    rules["min_days"])
+                                    rules["min_days"], room)
             out[f"phase{p + 1}"] = int(res)
             out[f"phase{p + 1}_days"] = (t_end - t) / DAY_NS if res == 1 else np.nan
             if res != 1:

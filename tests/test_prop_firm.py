@@ -130,3 +130,22 @@ def test_the_trailing_floor_trails_whichever_event_starts_the_day():
                     for k, d in enumerate(days)])
     assert phase(slide, 1.0, template="ONE_STEP")[0] == -1    # peak 1.05: floor 0.99
     assert phase(slide, 1.0, template="TWO_STEP")[0] == 0
+
+
+def test_room_sizing_bets_a_share_of_the_room_and_never_reaches_the_floor():
+    import numpy as np
+    from experiments import prop_firm as P
+    day = 86400 * 10**9
+    t_in = np.arange(1, 21, dtype=np.int64) * day
+    t_out = t_in + 3600 * 10**9
+    d_in = (t_in // day).astype(np.int64)
+    # two wins at f = 0.2: 0.2 x 0.10 = 2%, then 0.2 x 0.12 = 2.4% -> +4.4% passes a 4% target
+    r = np.ones(20)
+    res, _, t_end = P._phase(t_in, t_out, r, d_in, d_in, 0, 0, 0, 0.01, 0.04, 0.05, 0.10, False, 0, 0.2)
+    assert res == 1 and t_end == t_out[1]
+    # with the fixed 1% bet the same target takes four wins
+    res, _, t_end = P._phase(t_in, t_out, r, d_in, d_in, 0, 0, 0, 0.01, 0.04, 0.05, 0.10, False, 0)
+    assert res == 1 and t_end == t_out[3]
+    # twenty losses: each bet 20% of what is left above the floor -- never failed, still open
+    res, _, _ = P._phase(t_in, t_out, -r, d_in, d_in, 0, 0, 0, 0.01, 0.04, 0.05, 0.10, False, 0, 0.2)
+    assert res == 0
