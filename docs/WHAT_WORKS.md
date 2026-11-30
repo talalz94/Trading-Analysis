@@ -27,6 +27,46 @@
 
 ---
 
+## ROUND NUMBERS ON MORE 1-MINUTE MARKETS, AND THE TARGET (2026-12-01) — the run past is real in the currency pairs too, but no other market pays after costs; gold stays the only one
+
+The user (30 Nov): make the gold round-number trade pay sooner. More markets would add trades.
+`experiments/round_numbers_breadth.py`, on Dukascopy 1m candles downloaded for it (never traded
+before). The rules, each market's years (from the candles alone) and the pass/fail were committed
+(9fa20bb) before any trade was run.
+
+| the gold trade, unchanged (0.15 DATR past, stop 0.3 back), after Exness-like costs | years | round trades a year | round R | made-up R | round − made-up (se) | verdict |
+|---|---|---|---|---|---|---|
+| EUR/USD, 2013 - Jun 2024 (before the 1m study's years) | 11.5 | 171 | +0.022 | −0.061 | **+0.083** (0.018) | PASS, not as a trade |
+| USD/CAD | 14 | 177 | −0.038 | −0.091 | **+0.053** (0.017) | PASS, not as a trade |
+| AUD/USD | 14 | 180 | −0.032 | −0.080 | **+0.048** (0.016) | PASS, not as a trade |
+| GBP/USD | 14 | 151 | −0.036 | −0.055 | +0.019 (0.018) | FAIL |
+| WTI | 9 | 89 | −0.005 | −0.048 | +0.043 (0.027) | FAIL |
+| silver | 12.5 | 127 | −0.090 | −0.124 | +0.034 (0.020) | FAIL |
+| copper | 7 | 105 | −0.101 | −0.119 | +0.018 (0.030) | FAIL |
+| the S&P 500 | 8 | 143 | +0.006 | +0.006 | 0.000 (0.024) | FAIL |
+| platinum | 5 | 102 | −0.212 | −0.209 | −0.003 (0.035) | FAIL |
+| (gold 2006-24, for comparison) | 18.5 | 83 | +0.081 | −0.029 | +0.11 | PASS AS A TRADE |
+
+- **The run past is not only gold's.** Three of the nine markets pass its three tests (about 0.2
+  would by luck), all currency pairs. EUR/USD's earlier years beat made-up levels in 12 of 12
+  years (t 4.6), which repeats what its 2024-26 candles showed.
+- **But no market pays as a trade.**
+  - A pair's round trip (0.8-1.4 pips) costs 0.04-0.06R of a stop 0.3 DATR wide. Gold's $0.20 is
+    about 0.01R.
+  - The commodities pay 0.07-0.27R a trade in costs.
+  - EUR/USD comes closest: +0.022R on the candle path, −0.029R in the worst reading, positive in
+    8 of 12 years.
+- **Silver, copper, WTI and the S&P 500 show no reliable run past.** Silver is +0.034 (t 1.7), the
+  S&P 500 exactly zero.
+- **THE TARGET (1:1) WAS NOT JUDGED:** the rule needed markets that pass as a trade, and none did.
+  - Reported: at 1:1, round minus made-up is about the same as at 0.15 in the pairs.
+  - WTI's is +0.100 (t 2.6) and the S&P 500's +0.058 (t 1.7), but neither market showed it at the
+    trade fixed in advance.
+- **Big levels do not carry more here:** in the pairs the 100-pip levels carry the effect (+0.04 to
+  +0.09); the 500 and 1,000-pip levels show nothing extra.
+- **So the faster path is not more markets at these costs.** With a raw-spread account EUR/USD
+  might reach about +0.03R a trade: too thin to rely on.
+
 ## LONG-HORIZON BIAS FROM THE NEWS AND THE TREND (2026-12-01) — no: a week ahead, neither the news surprise score nor the monthly or yearly trend leans the right way dependably; last week's move gives a little back
 
 The user (30 Nov): "so news is not accurate info or it doesnt help with our style of trading? im
@@ -126,6 +166,18 @@ failing it.)
   only while the price is within $0.50 past the number. Its market order fills about a second
   later. On the round touches kept that changes little: the slip averages $0.08 a second later
   against $0.10 at the trigger (all touches kept: $0.18 against $0.11, about 0.005R a trade).
+- **In the prop-firm simulation** (`experiments/prop_firm.py`, the same 2006-26 gold trades), the
+  two-step challenge with no time limit:
+
+  | gold round-number trade | best risk | pass both phases | months to pass | per attempt |
+  |---|---|---|---|---|
+  | plain stop, measured slip $0.29 | 1% | 72% | 39 | +5.7% |
+  | **capped order, its kept fills' slip $0.10** | **1.5%** | **89%** | **17.5** | **+8.6%** |
+  | (1% with the cap) | 1% | 100% | 27 | +5.6% |
+  | the $0.20 cost alone (the first study) | 1.5% | 94% | 15.5 | +11.1% |
+
+  This is cautious: it charges the cap's lower slip but still takes the far fills it would refuse,
+  which were the worse trades. Saved in experiments/results/prop_firm/capped_rerun.csv.
 - **The engine is checked:** walked on the ticks from the same trigger, 99.8% of the plain trades
   exit where the 1m study's candles say.
 - **Limits:**
@@ -1392,6 +1444,9 @@ two to six percentage points — is the whole result. Nothing in the search clos
 - Refusing a fill more than $0.50 past the number (a rule fixed before the run) raises it to
   +0.086R a trade, about 1.7x faster; the far fills were worse trades even before costs. Waiting
   for a pullback instead (a stop-limit) is worse. See "ROUND NUMBERS, A CAPPED ORDER".
+- It is not only gold's: EUR/USD, AUD/USD and USD/CAD run past round numbers too (1m, 2013-26).
+  But at their costs none of nine other markets pays as a trade. See "ROUND NUMBERS ON MORE
+  1-MINUTE MARKETS".
 - The safer use is the other side: a stop just past a round number is hit more often, out to at
   least 0.3 of a day's range.
 - See "ROUND NUMBERS ON 1-MINUTE GOLD, THE OLD YEARS" at the top.

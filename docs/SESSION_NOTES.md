@@ -3627,3 +3627,16 @@ instant").
   - DOWNLOADS: `experiments/dukascopy_1m.py` now uses the alerts' `_DukascopyRequests` (one
     certificate store, kept connections): 20-25 s a month -> 3-8 s. At that pace Dukascopy refuses
     bursts (str > float in the library), so it backs off 3/6/9/12 s; three lanes ran clean.
+  - STEPS 2-3, MORE MARKETS + THE TARGET: `experiments/round_numbers_breadth.py`, rules before
+    (9fa20bb), 1m candles downloaded for it. The run past is REAL in EUR/USD 2013-24 (+0.083, t 4.6,
+    12/12 years), USD/CAD (+0.053) and AUD/USD (+0.048) -- but PAYS in none of the nine: a pair's
+    round trip is 0.04-0.06R of the stop (gold 0.01R); the metals' 0.07-0.27R. Silver, copper, WTI,
+    GBP/USD, the S&P 500 and platinum show nothing reliable. The 1:1 target was not judged (no
+    market passes as a trade). GOTCHA: Dukascopy's FX 1m for 2012 has ~1.4x the 2025 candles a
+    week and disagrees with its own hourly file (97.5%); the data check drops it.
+  - THE PROP-FIRM RERUN with the capped order's slip ($0.10 on the fills it keeps, the far ones not
+    removed: cautious): two-step, no time limit, 1.5% a trade -> 89% pass, 17.5 months, +8.6% a
+    try (the plain stop: 72%, 39 months, +5.7% at 1%). experiments/results/prop_firm/capped_rerun.csv.
+  - WHERE IT LEAVES THE PLAN: gold with the cap is the trade; more markets do not help at these
+    costs; the long-horizon news / trend leans fail. Next candidates: the broker's own spread (the
+    user's MT5 tick export), the MT5 script for the capped order, SKIP $0.10 on other years' ticks.

@@ -67,7 +67,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1533 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1554 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -1124,6 +1124,13 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   the removed far fills were worse even before costs; LIMIT (waiting) is
 │                        #   worse, LIMIT $0 = MT5's stop-limit = no gain. SKIP $0.10 +0.147R, not fixed
 │                        #   before (a lead). Engine check: 99.8% of plain trades agree with the 1m study
+├── round_numbers_breadth.py # (2026-12-01) THE GOLD RUN-PAST TRADE ON 9 MORE 1m MARKETS (Dukascopy,
+│                        #   downloaded for it: data/<x>_1m; EUR/USD 2012-24 in data/eurusd_1m_old) + the
+│                        #   1:1 target. Years from the candles alone (quality(): coverage vs the market's
+│                        #   own 2025 week, agreement within 0.01% of the price, spikes) -> WINDOWS. Rules
+│                        #   BEFORE (9fa20bb). PASS (real) in EURUSD 2013-24 (+0.083, t 4.6), USDCAD,
+│                        #   AUDUSD; AS A TRADE in none (a pair's cost is 0.04-0.06R of the stop, gold's
+│                        #   0.01R); GBPUSD, WTI, silver, copper, US500, platinum FAIL. Target not judged
 ├── long_bias.py         # (2026-12-01) A WEEK AHEAD: the trend over the last L weeks (4 = the Money Flow
 │                        #   Map's monthly view, 52 = classic momentum) and a news surprise score per
 │                        #   currency (medium+ surprises signed for the currency, halving every 4 weeks;
@@ -1800,7 +1807,10 @@ True absolute multi-zone partials (`zone_partials`) would need a per-trade TP-re
   money-flow studies): 14 commodities (a code with a slash, e.g. COPPER.CMD/USD, is saved in a SUBFOLDER
   data/dukascopy_spot_COPPER.CMD/USD_5m.parquet; platinum from 2021-11, palladium 2021-07), 10 FX pairs,
   BTC and ETH (Binance), US500, NAS100, the VIX (VOL.IDX/USD, from 2022-10), the dollar index
-  (DOLLAR.IDX/USD) and US T-bonds (USTBOND.TR/USD). The alerts monitor does NOT use this cache -- it keeps its own
+  (DOLLAR.IDX/USD) and US T-bonds (USTBOND.TR/USD). 1m Dukascopy, one parquet a month (1 Dec 2026, for
+  round_numbers_breadth): data/{gbpusd,audusd,usdcad,us500,wti}_1m 2012-01 -> 2026-11, xagusd_1m from
+  2014-07, copper_1m 2012-03, xptusd_1m 2021-11, eurusd_1m_old 2012-01 -> 2024-06 (kept apart from
+  data/eurusd_1m), data/us500_1h 2012-2026 (hourly, a file a year). The alerts monitor does NOT use this cache -- it keeps its own
   few weeks of 5m bars in alerts/state/bars/.
 
 ## 10. How to run
@@ -1959,6 +1969,16 @@ A CAPPED ORDER (`test_round_numbers_capped.py`, 1 Dec):
 
 11 mutants, all caught.
 
+MORE MARKETS (`test_round_numbers_breadth.py`, 1 Dec):
+- costs flat for the pairs and a share of the price else; the pairs on the 1m study's grid;
+- hours agree within 0.01% of the price; a thin year fails and the window starts after it, and
+  EUR/USD's old years are measured against the recent folder's 2025 week;
+- on real gold candles the trades EQUAL the 1m study's saved ones, and the six tests (values
+  too) equal its old-years verdict;
+- 1:1 replaces the original only when faster in >= 95% of resamples, not at 77%.
+
+8 mutants, all caught.
+
 LONG-HORIZON BIAS (`test_long_bias.py`, 1 Dec):
 - the trend and the risk use only the weeks before (the week's own jump is in neither);
 - the news score counts only releases before the week's start (one AT the start is the next
@@ -2028,7 +2048,7 @@ MONEY FLOW (`test_money_flow_test.py`, 30 Nov):
   biased null reads a cumulative score with no effect as "reverses");
 - the filters keep what they say.
 
-14 mutants, all caught (+1 after the vectorised shuffle). **1533 passed, 9 skipped.**
+14 mutants, all caught (+1 after the vectorised shuffle). **1554 passed, 9 skipped** (1 Dec).
 
 ## 12. Known limitations / honest caveats
 

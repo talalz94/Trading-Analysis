@@ -65,6 +65,13 @@ EVERYTHING BELOW WAS FIXED BEFORE ANY TRADE WAS RUN ON THESE CANDLES.
   REPORTED, NOT JUDGED: by side, by step (do the big levels carry more?), the last 24 months
     (Dec 2024 - Nov 2026), round R after costs per year, and the trades a year each market adds.
 
+RESULT (docs/WHAT_WORKS.md, "ROUND NUMBERS ON MORE 1-MINUTE MARKETS"): PASS (real, not a trade) in
+3 of 9, all currency pairs -- EUR/USD 2013-24 round - made-up +0.083 (t 4.6, 12 of 12 years),
+USD/CAD +0.053 (t 3.1), AUD/USD +0.048 (t 3.0) -- and PASS AS A TRADE in none: a pair's round trip
+is 0.04-0.06R of the stop (gold's 0.01R); round R after costs -0.04..+0.02 in the pairs, -0.09..
+-0.21 in the metals. GBP/USD, WTI, silver, copper, the S&P 500 and platinum FAIL. THE TARGET: no
+market passes as a trade, so 1:1 is reported, not judged. Big levels carry nothing extra here.
+
     python -m experiments.round_numbers_breadth quality     (the data check, before any trade)
     python -m experiments.round_numbers_breadth             (the test)
     B = Breadth(); B.verdicts() / .markets() / .target() / .recent() / .steps() / .years(name)
