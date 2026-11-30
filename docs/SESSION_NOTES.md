@@ -3652,3 +3652,7 @@ instant").
     months; adding EUR/USD x2 (same size or 0.4 of it) is FASTER only by passing less often (72-73%
     at 9.6-9.9 months, lower value per try): its thin edge adds swings faster than profit and its
     losses come with gold's (both dollar). The walk now returns each trade's exit candle.
+  - THE $0.10 CAP ON THE OLD YEARS' TICKS (rules 464dfbf; 1,857 hours of round-touch ticks, made-up
+    still downloading): NOT confirmed -- slower than the $0.50 cap in 2006-15 (0.79 vs 0.86) and
+    2016-24 (0.11 vs 0.26). The $0.50 cap IS confirmed (beats the plain order in both halves).
+    Old fills: slip $0.175, Dukascopy spread $0.40, risk $5.6 -> costs 0.067R a trade.

@@ -410,6 +410,10 @@ class Capped:
 #     touches is higher in 2006-15 AND in 2016 - Jun 2024. Reported: the same with Dukascopy's
 #     spread, PLAIN against SKIP $0.50 per period, the made-up touches, and a cap scaled to the
 #     day's range (0.0015 DATR, $0.10 at 2024-26's typical DATR) instead of dollars.
+# RESULT (fills_old_round.parquet; docs/WHAT_WORKS.md "ROUND NUMBERS, A CAPPED ORDER"): SKIP $0.10
+# does NOT replace SKIP $0.50 -- speed 0.79 / 0.86 in 2006-15, 0.11 / 0.26 in 2016-24; SKIP $0.50 beats
+# PLAIN in both (0.86 / 0.67, 0.26 / 0.21). Measured on the round touches as soon as their ticks were
+# whole (1,494 of 1,543; the made-up ones were still downloading -- reported later if at all).
 OLD_PERIODS = {"2006-15": ("2006-01-01", "2016-01-01"), "2016-24": ("2016-01-01", "2024-07-01")}
 OLD_CAPS = (0.50, 0.25, 0.10)
 SCALED_CAP = 0.0015

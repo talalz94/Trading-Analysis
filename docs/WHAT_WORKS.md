@@ -209,7 +209,23 @@ failing it.)
     $0.50, −0.11R at $0.25.
   - MT5's own stop-limit with its limit on the number (LIMIT $0) is no better than the plain stop:
     +0.062R.
-- **Tighter caps look better still, but they were not the rule fixed in advance.**
+- **ON THE OLD YEARS' TICKS (2006 - Jun 2024, 1,494 round touches measured; rules committed in
+  464dfbf before any old tick was measured): the $0.50 cap holds; the $0.10 cap does not.**
+
+  | round touches, R after $0.20 + the measured slip | 2006-15: trades / R / speed a year | 2016 - Jun 2024 |
+  |---|---|---|
+  | PLAIN | 848 / +0.057 / 0.67 | 646 / +0.035 / 0.21 |
+  | **SKIP $0.50** | 784 / +0.068 / **0.86** | 602 / +0.041 / **0.26** |
+  | SKIP $0.25 | 732 / +0.074 / 0.97 | 567 / +0.034 / 0.17 |
+  | SKIP $0.10 | 545 / +0.078 / 0.79 | 493 / +0.030 / 0.11 |
+
+  - SKIP $0.10 is slower than SKIP $0.50 in both halves: it does NOT replace it. The 2024-26 result
+    was luck or a recent pattern.
+  - SKIP $0.50 is faster than the plain order in both halves, as it was in 2024-26: confirmed.
+  - The old years' fills: median jump $0.045, slip $0.175 on average, Dukascopy's spread $0.40;
+    risk only $5.6 a trade then, so costs took 0.067R. On Dukascopy's own spread the old years
+    made about nothing.
+- **Tighter caps looked better on 2024-26, but they were not the rule fixed in advance.**
   - SKIP $0.10 keeps 58% of the trades at +0.147R. The pattern runs the same way on the made-up
     levels (−0.021R → +0.012R).
   - They need confirming on other years' ticks (2006-24, about 10 hours of download), or on live
