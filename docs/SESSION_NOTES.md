@@ -3601,3 +3601,20 @@ instant").
     EURUSD -0.040/-0.027), too small to fade after costs; the risk score leans nowhere; filters 7 of
     42 (~6 chance); with-the-flow helped 5 of 6 trendline-break sets (a lead) and hurt the gold
     round-number trade.
+- **1 Dec: MAKING THE GOLD ROUND-NUMBER TRADE PAY SOONER** (the user, 30 Nov: "we have to improve on
+  it iteratively ... this will take too long to be fruitful ... think more deeply but in a structured
+  way"; then "Try again" on "AUTO CONTINUE WHEN LIMIT RESETS" = go ahead with the plan). The plan:
+  a challenge's speed at a fixed risk of failing goes with trades x (edge per trade)^2 / variance, so
+  (1) cheaper fills, (2) the target, (3) more markets, then the long-horizon bias tests and a rerun
+  of the prop-firm simulation.
+  - STEP 1, A CAPPED ORDER: `experiments/round_numbers_capped.py`, rules before (1afddee). ADOPT SKIP
+    $0.50 (fill only if the trigger tick is <= $0.50 past the number): round +0.086R a trade (262 of
+    293) against +0.063R, speed 1.73x; the 132 removed fills (round + made-up) were worse even BEFORE
+    costs (-0.08R vs +0.04R) -- a price that crosses the number in one jump does not run on. Waiting
+    for a pullback (LIMIT c, MT5's stop-limit) is worse: the late fills lose. SKIP $0.10 looks better
+    (+0.147R, 3.7x) but was not fixed before; it needs other years' ticks or live fills. Running it
+    needs a small MT5 script: a pending stop order cannot refuse a far fill.
+  - GOTCHA: the saved trigger time is a float, which loses a few hundred ns at 1.7e18 -- find the
+    tick within a microsecond (Dukascopy's ticks are milliseconds apart), not by exact match.
+  - Tests: tests/test_round_numbers_capped.py (7). 11 rules broken on purpose, all caught (a buy
+    limit filling on the bid instead of the ask only after a tick with the bid back and the ask not).

@@ -27,6 +27,65 @@
 
 ---
 
+## ROUND NUMBERS, A CAPPED ORDER (2026-12-01) — refuse a fill more than $0.50 past the number: the gold trade makes +0.086R instead of +0.063R, about 1.7x faster; waiting for the price to come back is worse
+
+The user (30 Nov): the gold round-number trade "will take too long to be fruitful"; cheaper fills
+were the first step of the plan. `experiments/round_numbers_capped.py`, on the same 2024-26 touches
+and Dukascopy ticks as "ROUND NUMBERS, THE REAL FILLS". The rules and the decision were committed
+(1afddee) before anything was measured.
+
+- **The orders compared:**
+  - PLAIN: the stop order, filled at the first tick at or past the number, however far past.
+  - SKIP c: filled only if that tick is at most c past the number; otherwise no trade.
+  - LIMIT c: as SKIP, but a far tick leaves a limit order c past the number, which fills if the
+    price comes back before the target (within the tick window). LIMIT $0 is what MT5's own
+    stop-limit order does with its limit on the number.
+  - Stop and target stay the same prices in every order.
+
+| 2024-26 round touches (293), target 0.15 DATR past, stop 0.3 back | trades | win % | R before costs | R after $0.20 + slip | R after Dukascopy's spread + slip | speed vs plain |
+|---|---|---|---|---|---|---|
+| PLAIN (as before) | 293 | 72.7% | +0.089 | **+0.063** | +0.030 | 1.00 |
+| **SKIP $0.50 (the rule fixed before)** | 262 | 73.7% | +0.104 | **+0.086** | +0.059 | **1.73** |
+| SKIP $0.25 | 228 | 75.0% | +0.124 | +0.107 | +0.081 | 2.43 |
+| SKIP $0.10 | 170 | 77.6% | +0.163 | +0.147 | +0.122 | 3.72 |
+| LIMIT $0 (MT5's stop-limit on the number) | 279 | 71.7% | +0.075 | +0.062 | +0.036 | 0.92 |
+| LIMIT $0.50 | 289 | 72.3% | +0.082 | +0.065 | +0.037 | 1.05 |
+
+("Speed" = trades x average^2 / variance: how fast a prop-firm challenge passes at the same risk of
+failing it.)
+
+- **THE VERDICT FIXED BEFORE THE RUN: ADOPT SKIP $0.50.**
+  - It removes 132 of the 1,194 touches (round and made-up together; the order cannot know which
+    level is round). Those made −0.27R in the first half and −0.11R in the second after their own
+    costs, against +0.01 and +0.03 for the trades kept (pooled t −2.84).
+  - On the round touches the trade keeps more per touch: +0.077R against +0.063R.
+- **The far fills were worse trades before any cost.**
+  - The removed trades made −0.08R even with the entry counted at the number itself, against
+    +0.04R for the kept ones.
+  - So a price that crosses the number in one jump (a news spike, a thin market) tends not to run
+    on. The cap saves the slip AND drops the weaker trades.
+- **Waiting for the price to come back is worse.**
+  - The LIMIT orders that had to wait filled mostly on pullbacks that failed: −0.14R a trade at
+    $0.50, −0.11R at $0.25.
+  - MT5's own stop-limit with its limit on the number (LIMIT $0) is no better than the plain stop:
+    +0.062R.
+- **Tighter caps look better still, but they were not the rule fixed in advance.**
+  - SKIP $0.10 keeps 58% of the trades at +0.147R. The pattern runs the same way on the made-up
+    levels (−0.021R → +0.012R).
+  - They need confirming on other years' ticks (2006-24, about 10 hours of download), or on live
+    fills, before they replace $0.50.
+- **How to run it:** a pending stop order cannot refuse a far fill, and MT5's stop-limit waits for a
+  pullback (LIMIT $0). It needs a small MT5 script that watches the price and sends a market order
+  only while the price is within $0.50 past the number. Its market order fills about a second
+  later. On the round touches kept that changes little: the slip averages $0.08 a second later
+  against $0.10 at the trigger (all touches kept: $0.18 against $0.11, about 0.005R a trade).
+- **The engine is checked:** walked on the ticks from the same trigger, 99.8% of the plain trades
+  exit where the 1m study's candles say.
+- **Limits:**
+  - These are Dukascopy's quotes on the touches the edge was found on. The cap is new; the trades
+    are not.
+  - No exit slippage is charged, in any order.
+
 ## THE MONEY FLOW MAP'S IDEA, AS A BIAS AND A FILTER (2026-11-30) — a strong move does not keep going (the last hour gives a little back), the risk score gives no lean, and as a filter it does no better than chance
 
 The user: "also you can test whether this idea, contained in this app, helps us with our strategy,
@@ -1283,6 +1342,9 @@ two to six percentage points — is the whole result. Nothing in the search clos
   - +0.03R on Dukascopy's own $0.61 spread;
   - round numbers fill no worse than made-up prices (slip $0.29 at both).
   - See "ROUND NUMBERS, THE REAL FILLS".
+- Refusing a fill more than $0.50 past the number (a rule fixed before the run) raises it to
+  +0.086R a trade, about 1.7x faster; the far fills were worse trades even before costs. Waiting
+  for a pullback instead (a stop-limit) is worse. See "ROUND NUMBERS, A CAPPED ORDER".
 - The safer use is the other side: a stop just past a round number is hit more often, out to at
   least 0.3 of a day's range.
 - See "ROUND NUMBERS ON 1-MINUTE GOLD, THE OLD YEARS" at the top.

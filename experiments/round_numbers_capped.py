@@ -50,7 +50,17 @@ more than $0.50 past the level. ADOPT it, instead of the plain stop order, if
   trades x mean^2 / variance of R after costs, against the plain order's (a prop-firm challenge's
   speed at a fixed risk of failing); the LIMIT orders' fills, cancellations and expiries.
 
+RESULT (docs/WHAT_WORKS.md, "ROUND NUMBERS, A CAPPED ORDER"): ADOPT SKIP $0.50. The 132 trades it
+removes (of 1,194 touches) made -0.27R / -0.11R after costs in the two halves, against +0.01 / +0.03
+kept (pooled t -2.84), and were worse even before costs (-0.08R against +0.04R). On the 293 round
+touches the trade makes +0.086R a trade (262 trades) instead of +0.063R, +0.059R on Dukascopy's own
+spread instead of +0.030R; speed score 1.73x. Tighter caps look better (SKIP $0.10: +0.147R on 170
+trades, 3.7x) but were not the rule fixed before. LIMIT orders are worse: the late fills lose
+(-0.14R at $0.50), and LIMIT $0 (MT5's stop-limit on the level) makes +0.062R. Engine check: 99.8%
+of the plain trades walked on the ticks exit where the 1m study's candles say.
+
     python -m experiments.round_numbers_capped       (from the saved fills and ticks; ~1 min)
+    Capped().verdict() / .orders() / .removed() / .limits()
 """
 from __future__ import annotations
 

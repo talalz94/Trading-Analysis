@@ -1116,6 +1116,14 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   fetch 4, then 2, then 1 at a time. SURVIVES: +0.063R a trade with a $0.20
 │                        #   spread + the slip, +0.030 on Dukascopy's own $0.61 spread; made-up -0.02 /
 │                        #   -0.06. Round fills no worse (slip $0.29 at both, median jump $0.07)
+├── round_numbers_capped.py # (2026-12-01) A CAPPED ORDER on the same touches and ticks: PLAIN, SKIP c
+│                        #   (fill only if the trigger tick is <= c past the level) and LIMIT c (else a
+│                        #   limit c past it, filled on a pullback before the target, within the tick
+│                        #   window; exit walked on ticks, then 1m candles). Rules BEFORE (1afddee).
+│                        #   ADOPT SKIP $0.50: round +0.086R a trade (262/293) vs +0.063, speed 1.73x;
+│                        #   the removed far fills were worse even before costs; LIMIT (waiting) is
+│                        #   worse, LIMIT $0 = MT5's stop-limit = no gain. SKIP $0.10 +0.147R, not fixed
+│                        #   before (a lead). Engine check: 99.8% of plain trades agree with the 1m study
 ├── news_effects.py      # (2026-11-30) NEWS AND THE MARKETS, NEWS AND OUR STRATEGIES (the user: "how
 │                        #   well the correlation of news has been on different strategies and
 │                        #   commodities and news severity"). 27 markets on 5m 2019-26 (gold, 14
@@ -1929,6 +1937,18 @@ THE REAL FILLS (`test_round_numbers_ticks.py`, 23 Nov):
 - the download writes only whole fetches and fetches nothing twice.
 
 16 mutants, all caught.
+
+A CAPPED ORDER (`test_round_numbers_capped.py`, 1 Dec):
+- SKIP keeps a fill within its cap and drops one beyond it, with the plain order's R and cost;
+- a LIMIT left past the level fills when the price comes back (a sell on the bid, a buy on the
+  ASK), keeps the trade's stop and target prices so its risk and room change, and pays the spread
+  only; it is cancelled when the target comes first and expires with the tick window;
+- the exit is walked on the ticks, then on the 1m candles from the window's end (not before): an
+  open beyond the stop exits there, a candle reaching both goes by its colour, else the last close;
+- a buy is the mirror; the plain trade walked on the ticks exits where they say;
+- the pre-registered decision and each way it fails.
+
+11 mutants, all caught.
 
 THE TWO SERVER FIXES (`test_alerts.py`, `test_alerts_news.py`, 29 Nov):
 - an empty later Dukascopy page ends the download with every bar kept and no sleep, while the
