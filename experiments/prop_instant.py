@@ -68,6 +68,23 @@ An instant program BEATS the FLEX route if that net beats FLEX 2% / 1%'s for acc
 median months to the first payout, payouts in months 1-12 and 1-24, accounts lost within 12
 months, net per account and per month over 24 months.
 
+CORRECTION, after the run: GFT pays the FIRST TWO payouts at most 6% of the account (or $10,000)
+and deducts the rest (help.goatfundedtrader.com/rewards.html); it was on the page and missed when the
+rules above were written. Added (first_cap) and re-run: it cuts GFT's 2020-24 nets by a quarter to
+a third (GOAT 1.25% $8,077 -> $6,056); the verdict is the same either way.
+
+RESULT (docs/WHAT_WORKS.md, "INSTANT FUNDING"): NO instant program beats the FLEX route.
+  - Per $100K account bought 2020 - Jun 2024, over 24 months (after fees, splits and refunds):
+    FLEX 2% / 1.5% +$12,758 ($532 a month), FLEX 2% / 1% +$8,183 ($341); GFT GOAT 1.25% +$6,056
+    ($252), GFT Premium 0.75% +$5,733 ($239), GFT HERO 0.75% +$4,885 ($204); FTMO 2-Step +$6,327;
+    FundedNext Stellar Instant ($20K, the most it allows) +$350.
+  - Faster money only by losing the account: GOAT at 1.25% pays a surviving account in ~4.5 months,
+    but 72% of them are lost within a year; Premium at 0.75% loses 4% but first pays in ~8.5 months
+    (a win of 0.375% is not a "profitable day": only days with two wins count).
+  - 2016-19 purchases: everything near zero ($16-80 a month; the instant ones a little ahead).
+  - Why: the trade earns ~0.6R a month; the instant rules (0.5% profitable days, 15% consistency,
+    the 6% cap, 1-2% open-loss limits, 5-6% intraday trailing) suit large, quick winners.
+
     python -m experiments.prop_instant
 """
 from __future__ import annotations
@@ -95,22 +112,22 @@ PROGRAMS = {
                              trail_eq=True, reset=True, floating=0.02, consistency=0.15,
                              min_days=5, day_min=0.005, cycle=14, on_demand=0.0,
                              min_growth=0.001, split=0.80, proc=0.03, refund_at=4,
-                             risks=(0.75, 1.0, 1.25, 1.5, 1.75)),
+                             first_cap=0.06, risks=(0.75, 1.0, 1.25, 1.5, 1.75)),
     "GFT Instant Premium": dict(size=100_000, fee=740, list_fee=1480, daily=0.03, total=0.06,
                                 trail_eq=True, reset=True, floating=0.01, consistency=0.0,
                                 min_days=5, day_min=0.005, cycle=14, on_demand=0.0,
                                 min_growth=0.001, split=0.80, proc=0.03, refund_at=4,
-                                risks=(0.5, 0.75, 0.9)),
+                                first_cap=0.06, risks=(0.5, 0.75, 0.9)),
     "GFT Instant HERO": dict(size=100_000, fee=328, list_fee=657, daily=0.03, total=0.05,
                              trail_eq=True, reset=True, floating=0.01, consistency=0.15,
                              min_days=6, day_min=0.005, cycle=14, on_demand=0.0,
                              min_growth=0.001, split=0.90, proc=0.03, refund_at=4,
-                             risks=(0.5, 0.75, 0.9)),
+                             first_cap=0.06, risks=(0.5, 0.75, 0.9)),
     "FN Stellar Instant": dict(size=20_000, fee=359.99, list_fee=599.99, daily=0.0, total=0.06,
                                trail_eq=False, reset=False, floating=0.0, consistency=0.0,
                                min_days=0, day_min=0.0, cycle=14, on_demand=0.05,
                                min_growth=0.01, split=0.70, proc=0.0, refund_at=0,
-                               risks=(0.5, 1.0, 1.5, 2.0, 2.5)),
+                               first_cap=0.0, risks=(0.5, 1.0, 1.5, 2.0, 2.5)),
 }
 # the challenge routes: (factory program, challenge risk %, funded risk %)
 BENCH = {"FundingPips FLEX 2% / 1%": ("FundingPips 1-Step FLEX", 2.0, 1.0),
@@ -295,7 +312,10 @@ def life(tr: pd.DataFrame, prog: str, risk_pct: float, t_start: int, months: int
                           p["consistency"], p["min_days"], p["day_min"],
                           np.int64(p["cycle"] * DAY_NS), p["on_demand"], p["min_growth"], KEEP,
                           BUF, out_t, out_a)
-    cash = out_a[:n] * p["size"] * p["split"] * (1 - p["proc"])
+    amt = out_a[:n].copy()
+    if p.get("first_cap"):                           # GFT: the first two payouts at most 6%,
+        amt[:2] = np.minimum(amt[:2], p["first_cap"])  # the rest deducted (CORRECTION, see top)
+    cash = amt * p["size"] * p["split"] * (1 - p["proc"])
     month = ((out_t[:n] - int(t_start)) // MONTH_NS).astype(int)
     by_month = np.zeros(months)
     np.add.at(by_month, np.clip(month, 0, months - 1), cash)

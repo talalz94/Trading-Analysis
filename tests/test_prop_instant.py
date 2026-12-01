@@ -118,9 +118,20 @@ def test_the_trader_gets_the_split_less_the_processing_fee_and_the_fee_back_at_t
     n, _, _, _, _, a = kern(tr)
     res = I.life(tr, "GFT Instant GOAT", 1.5, BASE.value)
     assert res["payouts"] == n >= 4 and res["refund"] == 408
-    assert res["by_month"].sum() == pytest.approx(a.sum() * 100_000 * 0.80 * 0.97)
+    capped = np.minimum(a[:2], 0.06).sum() + a[2:].sum()           # the first two at most 6%
+    assert res["by_month"].sum() == pytest.approx(capped * 100_000 * 0.80 * 0.97)
     res3 = I.life(tr[tr["t_in"] < tr["t_in"].iloc[33]], "GFT Instant GOAT", 1.5, BASE.value)
     assert res3["payouts"] < 4 and res3["refund"] == 0
+
+
+def test_gft_pays_at_most_6_percent_on_each_of_the_first_two_payouts():
+    days = [d for w in range(12) for d in (7 * w, 7 * w + 1, 7 * w + 2, 7 * w + 3, 7 * w + 4)]
+    tr = frame([(d, 0.5) for d in days])
+    n, _, _, _, _, a = kern(tr, q=1.5)
+    assert n >= 3 and a[0] > 0.06 and a[1] > 0.06 and a[2] > 0.06
+    res = I.life(tr, "GFT Instant GOAT", 1.5, BASE.value)
+    paid = (0.06 + 0.06 + a[2:].sum()) * 100_000 * 0.80 * 0.97
+    assert res["by_month"].sum() == pytest.approx(paid)             # the 3rd payout is not capped
 
 
 def test_the_day_starts_at_5_pm_new_york_in_winter_and_summer():

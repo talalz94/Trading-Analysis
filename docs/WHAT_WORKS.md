@@ -27,6 +27,70 @@
 
 ---
 
+## INSTANT FUNDING (2026-12-02) — no challenge, but no faster money either: per $100K account, Goat Funded Trader's and FundedNext's instant accounts pay less over two years than the FundingPips FLEX challenge route
+
+The user: "check ... goatfunded and fundednext offers ... there is one offer that lets you get
+instant funding, without any tests ... 7 months is still a long time to wait ... how much monthly
+income can we expect per account?" `experiments/prop_instant.py`. The rules and the decision were
+committed before the run (ba7b83e). One rule was missed then and added after the run, named in the
+module: GFT pays its first two payouts at most 6% and deducts the rest.
+
+- **The offers, read 2 Dec 2026** (prices with the codes on the pages that day):
+  - GFT Instant GOAT $100K, $408: 3% daily, 6% trailing on intraday equity highs (reset after each
+    payout), 2% open-loss limit, 15% consistency, 5 profitable days of 0.5%, every 14 days, 80% less
+    a 3% fee, the fee back at the 4th payout.
+  - GFT Instant Premium $100K, $740: as GOAT, but a 1% open-loss limit and no consistency rule.
+  - GFT Instant HERO $100K, $328: 5% trailing, 1% open loss, 6 profitable days, 15%, 90%.
+  - FundedNext Stellar Instant: at most $20K per person ($360), no daily limit, 6% trailing on the
+    balance that is never set back after a withdrawal, paid at 5% growth or every 14 days, 70%.
+  - Not run: GFT Instant Daily (it pays only while the biggest win is at least the biggest loss,
+    and our wins are half our losses) and Instant PRO (no longer sold).
+- **Bots:** GFT allows only an EA you wrote, and no VPN / VPS (from 6 Oct 2026), like FundingPips;
+  FundedNext allows VPS but EAs need a paid add-on.
+
+| per $100K account, bought 2020 - Jun 2024, over 24 months | paid within a year | first payout (median) | lost within a year | paid in year 1 | paid in 2 years | net a month |
+|---|---|---|---|---|---|---|
+| **FundingPips FLEX, challenge 2%, funded 1.5%** | 62% | ~10.5 months | 1% (challenge failed) | $3,761 | $13,424 | **$532** |
+| FundingPips FLEX, funded 1% | 62% | ~10.5 months | 1% | $2,507 | $8,849 | $341 |
+| GFT Instant GOAT 1.25% (chosen on 2006-15) | 53% | ~4.5 months | **72%** | $3,169 | $6,408 | $252 |
+| GFT Instant Premium 0.75% | 75% | ~8.5 months | 4% | $2,429 | $6,473 | $239 |
+| GFT Instant HERO 0.75% | 42% | ~11.5 months | 27% | $2,157 | $5,213 | $204 |
+| FTMO 2-Step 1.5% / 1% | 32% | ~14.5 months | 6% | $1,157 | $6,443 | $264 |
+| FundedNext Stellar Instant, $20K (the most allowed), 1% | 97% | ~1.5 months | 96% | $704 | $710 | $15 |
+
+- **Bought 2016-19 (gold's quiet years): everything is close to nothing**, $16-80 a month (the
+  instant ones a little ahead: FLEX $16, GOAT $23, Premium $38, HERO $56). 2006-15: FLEX 1.5%
+  $375 a month, GOAT $181, Premium $207.
+- **The decision: no instant program beats FLEX** (each lost in 2020-24, with or without the cap).
+- **Faster money only by losing the account.** GOAT at 1.25% pays a surviving account in about
+  4.5 months, but 72% of them are lost within a year. Premium at 0.75% rarely dies but first pays
+  after ~8.5 months: a win of 0.375% is not a "profitable day", so only days with two wins count.
+- **Why:** the gold trade earns about 0.6R a month. The instant rules suit large, quick winners: a
+  0.5% minimum day, the 15% consistency rule, the 6% cap on the first payouts, open-loss limits of
+  1-2% (our stop IS the open loss), and a limit that trails intraday equity.
+
+## ROUND NUMBERS ON ETHEREUM (2026-12-02) — the run past is real on ETH (beats made-up levels by +0.12R, 7 of 8 years), but it is not yet a trade: on 5m candles the worst reading of the fill candle loses
+
+The user asked why no other market is suggested; ETH was the one named market the trade had never
+run on. `experiments/round_numbers_eth.py`, rules committed before the run (ba7b83e): the gold
+trade unchanged, Binance ETH/USDT 5m Jan 2019 - Nov 2026, UTC days, round steps of its prices,
+0.05% of the price a round trip, the six tests of the gold old years.
+
+| ETH 5m, target 0.15 DATR past, stop 0.3 back | round trades | round win % | made-up win % | round − made-up, R | round R after costs |
+|---|---|---|---|---|---|
+| candle path (the headline) | 1,022 | 74.2 | 66.2 | **+0.117** (t 4.7) | **+0.078** |
+| best case | 1,022 | 74.2 | 66.4 | +0.113 | +0.078 |
+| worst case | 1,022 | 64.5 | 54.6 | +0.146 | −0.067 |
+
+- **The effect is real:** 7 of 8 years (p 0.035), both halves (+0.093 / +0.141), ~130 round trades
+  a year (gold ~90). On the candle path it makes +0.078R after costs, positive in 7 of 8 years: the
+  most of any market after gold (EUR/USD +0.02 to +0.05).
+- **Not yet a trade:** on 5m the fill candle decides ~10% of ETH's trades (win 74.2% → 64.5%
+  between the readings); for gold it was 1.4%. The worst reading loses even at no cost (−0.03R).
+- **What settles it:** ETH on 1-minute candles, as gold was settled. If it passes there, ETH beside
+  gold would add more trades than any market tried, and the earlier EUR/USD lesson applies: it helps
+  the challenge only if its own edge after real costs is clearly positive.
+
 ## THE CHALLENGE FACTORY (2026-12-01) — buying many challenges multiplies the income, it does not make passing faster; the profit comes from the edge, not from the firms' payout structure
 
 The user (1 Dec): "lets start many accounts and keep taking accounts and do more risk, like if we

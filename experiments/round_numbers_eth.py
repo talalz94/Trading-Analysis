@@ -20,6 +20,16 @@ FIXED BEFORE THE RUN:
     cost eats it".
   - VERDICT: round_numbers_breadth.verdict's six tests -- the gold old-years tests -- by year.
 
+RESULT (docs/WHAT_WORKS.md, "ROUND NUMBERS ON ETHEREUM"): PASS -- the run past is REAL on ETH --
+but NOT AS A TRADE on these candles.
+  - Round 74.2% won against made-up 66.2% (1,022 / 3,164 trades, ~130 round trades a year):
+    +0.117R (t 4.7); 7 of 8 years (p 0.035); both halves (+0.093 / +0.141); best and worst reading
+    +0.113 / +0.146.
+  - After the 0.05% cost: +0.078R a trade on the candle path, 7 of 8 years positive, +0.074 without
+    the best 1%; but -0.067R in the worst reading (test 4). On 5m the fill candle decides ~10% of
+    ETH's trades (win 74.2% -> 64.5%), against 1.4% of gold's: the test that settles it is ETH on
+    1m candles, as it was for gold.
+
     python -m experiments.round_numbers_eth
 """
 from __future__ import annotations

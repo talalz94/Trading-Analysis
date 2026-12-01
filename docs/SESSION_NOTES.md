@@ -3713,3 +3713,22 @@ instant").
     target 3,988.46 hit at 02:00 (+0.5R); loss: 30 Oct 14:24 sell at 3,900, stopped at 3,921.68 15:01.
   - NEXT (offered): the MT5 EA, checked trade by trade against the backtest in MT5's tester on real
     ticks, then weeks on FundingPips' free trial to measure spread and slip ($0.41/oz erases the edge).
+- **2 Dec, later: INSTANT FUNDING + ETH** (the user: "check 2 other prop firms, goatfunded and
+  fundednext ... instant funding, without any tests ... why are you not suggesting any other commodity
+  like btc/eth/usdjpy/nasdaq100/oil ... 7 months is still a long time ... how much monthly income can
+  we expect per account?"). Rules before the run: ba7b83e.
+  - `experiments/prop_instant.py`: GFT Instant GOAT / Premium / HERO ($100K) and FundedNext Stellar
+    Instant ($20K, the most it allows) simulated with their own rules (intraday-equity trailing from
+    each trade's best open profit, open-loss limits, 0.5% profitable days, 15% consistency, 14-day
+    cycles, 3% processing fee, refund at the 4th payout; FundedNext's limit carried after a
+    withdrawal, 3% kept above it). CORRECTION after the run: GFT's first two payouts capped at 6%
+    (missed when the rules were written). NO instant program beats FLEX: per $100K bought 2020-24,
+    24 months: FLEX 1.5% $532 a month, FLEX 1% $341, GOAT 1.25% $252 (72% lost within a year), Premium
+    0.75% $239, HERO $204, FTMO 2-Step $264, FundedNext $15. 2016-19: all ~$0-80 a month.
+  - `experiments/round_numbers_eth.py`: ETH 5m 2019-26 -- the run past is REAL (+0.117R over made-up,
+    t 4.7, 7 of 8 years, both halves; +0.078R after 0.05% on the candle path) but NOT a trade: the
+    worst reading of the 5m fill candle loses (-0.067R; ~10% of ETH trades decided by the reading vs
+    gold's 1.4%). NEXT (offered): ETH 1m from Binance, the same rules -- it would settle it.
+  - Other markets, already answered by earlier studies: BTC / USD/JPY / Nasdaq 1m no effect; WTI,
+    silver, copper, platinum, S&P 500, GBP/USD fail; EUR/USD, USD/CAD, AUD/USD real but costs eat it;
+    gold + the 4h trendline breaks on 12 markets (COMBO) passed 43% against gold alone's 94%.

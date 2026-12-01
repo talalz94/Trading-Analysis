@@ -1152,6 +1152,21 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   pass, +$14.4K a challenge 2020-24; placebo +$755): the EDGE pays, not the
 │                        #   structure. Same-week accounts pass/fail together; firm caps bound the scale.
 │                        #   Time of day NOT adopted (New York touches weakest in all three periods)
+├── prop_instant.py      # (2026-12-02) INSTANT FUNDING (rules ba7b83e): GFT Instant GOAT / Premium / HERO
+│                        #   ($100K) and FundedNext Stellar Instant ($20K, its maximum) with their own rules,
+│                        #   numba _life: daily limit from the 5 PM New York balance, a limit trailing
+│                        #   INTRADAY EQUITY (each trade's best open profit, trades()'s mfe, from its 1m
+│                        #   candles), open-loss limits, 0.5% profitable days, 15% consistency, 14-day
+│                        #   cycles, GFT's reset after a payout vs FundedNext's limit carried (3% kept
+│                        #   above it), 3% processing fee, refund at the 4th payout, GFT's first two
+│                        #   payouts capped at 6% (added after the run, named). No instant program beats
+│                        #   the FLEX route: per $100K bought 2020-24, 24 months: FLEX 1.5% $532 a month,
+│                        #   GOAT 1.25% $252 (72% lost within a year), Premium $239, FundedNext $15.
+│                        #   bench_rows() puts a challenge route's payouts on the same clock
+├── round_numbers_eth.py # (2026-12-02) the gold trade on Binance ETH 5m 2019-26 (rules ba7b83e): the run
+│                        #   past is REAL (+0.117R over made-up, t 4.7, 7 of 8 years) but NOT a trade on 5m
+│                        #   (worst reading -0.067R; the reading decides ~10% of ETH's trades, gold's
+│                        #   1.4%). ETH 1m would settle it
 ├── long_bias.py         # (2026-12-01) A WEEK AHEAD: the trend over the last L weeks (4 = the Money Flow
 │                        #   Map's monthly view, 52 = classic momentum) and a news surprise score per
 │                        #   currency (medium+ surprises signed for the currency, halving every 4 weeks;
@@ -2069,7 +2084,20 @@ MONEY FLOW (`test_money_flow_test.py`, 30 Nov):
   biased null reads a cumulative score with no effect as "reverses");
 - the filters keep what they say.
 
-14 mutants, all caught (+1 after the vectorised shuffle). **1566 passed, 9 skipped** (1 Dec, later: + speed 9, capped 2, prop sizing 1).
+14 mutants, all caught (+1 after the vectorised shuffle).
+
+INSTANT FUNDING (`test_prop_instant.py`, 2 Dec):
+- GFT pays only after 14 days, with its profitable days, under its consistency rule, and then
+  starts again from the starting balance; the first two payouts at most 6%;
+- a win under 0.5% of the account is not a profitable day (two in a day are);
+- the limit trails the open profit of a trade that later lost (balance trailing ignores it);
+- a gap through the stop past the open-loss limit breaches; after a loss the day is over;
+- FundedNext's limit stays where it was after a withdrawal, 3% kept above it;
+- the split, the 3% processing fee and the refund at the 4th payout; the day starts at 5 PM
+  New York in winter and summer; the trades are the factory's; the decision as fixed.
+
+12 mutants, all caught. ETH (`test_round_numbers_eth.py`): UTC days, every traded grid >= 1 DATR,
+24 hours at most, the cost 0.05% of the entry in R, the trades equal the 1m study's kernel.
 
 ## 12. Known limitations / honest caveats
 
