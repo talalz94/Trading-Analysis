@@ -3680,3 +3680,36 @@ instant").
   earns LESS per challenge; more funded risk more (to the funded daily limit). Same-week accounts are
   one account copied; firm allocation caps are the real limit on scale. Time of day not adopted;
   New York-session touches weakest in all three periods (a lead).
+- **2 Dec: THE STRATEGY FOR A BOT** (the user: "whats the strategy in simple terms now ... i want to
+  automate it so like mt5 or some bot will be doing it cuz we want to be consistent"). The rules a bot
+  follows are the 1m study's trade + the $0.50 cap, nothing else: DATR = Wilder ATR(14) of finished
+  days from 22:00 UTC; levels = the smallest of $50/$100/$500/$1000 that is >= 1 DATR (Nov 2026,
+  DATR ~$85: every $100; Feb-Mar 2026, DATR $170-210: only $500s); armed once price was 0.5 DATR
+  away; on the touch go WITH the move (falling onto it = sell on the bid, rising = buy on the ask),
+  skipped if the trigger tick is > $0.50 past; target 0.15 DATR past the level, stop 0.3 DATR back,
+  out after 24 h; fixed risk of the STARTING balance, no trade whose stop (x1.1, with any open one's)
+  could reach the daily or overall floor (2% on a 3% day = stop for the day after a loss).
+  - FIRM RULES FOR BOTS (read 2 Dec 2026). FundingPips (help.fundingpips.com, "Trading Conduct and
+    Security Standards", "News Trading & Weekend Holding"): a PERSONAL EA may fully automate with
+    proof of ownership (uncompiled .mq5, version-control history, dev-environment evidence, the logic
+    explained on a call; a compiled file alone is not proof); third-party EAs only as trade/risk
+    managers. NO VPN OR VPS when accessing the account -> the bot runs on the user's own PC, same IP
+    region. Copying the same direction between one's OWN accounts is allowed. Master accounts:
+    positions auto-closed daily 20:45-21:00 UTC (summer) / 21:45-22:00 (winter) unless the Swing
+    add-on (+10%); profits of trades opened or closed 5 min either side of restricted high-impact news
+    (USD for gold) may be deducted unless opened 5+ h before; "purposely trading news" is prohibited
+    in every phase. 30 days of inactivity = hard breach. A free trial (MT5, real spreads, 2 Step /
+    2 Step Pro, 14 days a phase) = where to measure the bot's fills. FTMO: EAs allowed (a widely
+    shared third-party EA can trip the allocation rule; ours is unique); VPN/VPS allowed (not
+    geolocated to the US); its Oct 2026 terms count 30 days without a trade as inactivity; standard
+    funded accounts: no trades 2 min around high-impact news, no weekend holding (third-party
+    summaries; the Swing account allows both).
+  - MEASURED on the prop simulation's 1,847 trades (gold 1m, 2006 - Nov 2026): 30+ days without a
+    trade happened 15 times (latest 27 Mar - 18 May 2026, 51 days) -> the bot needs a keep-alive trade
+    after ~25 quiet days (confirm the firm counts it). 5.5% of trades open within 5 min of a
+    high-impact US release (2007 - Mar 2025); skipping them moves the mean from +0.067R to +0.063R.
+    6.8% are still open at 16:45 New York (FundingPips' auto-close); median hold 23 min, 90% closed
+    within 4.2 h. Real example for explanations: 23 Oct 2026 01:55 UTC, DATR $76.92, sell at 4,000,
+    target 3,988.46 hit at 02:00 (+0.5R); loss: 30 Oct 14:24 sell at 3,900, stopped at 3,921.68 15:01.
+  - NEXT (offered): the MT5 EA, checked trade by trade against the backtest in MT5's tester on real
+    ticks, then weeks on FundingPips' free trial to measure spread and slip ($0.41/oz erases the edge).
