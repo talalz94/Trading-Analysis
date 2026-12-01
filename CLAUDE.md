@@ -67,7 +67,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1585 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1598 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -2118,7 +2118,7 @@ is AWAY from it, fill once a window on the first candle that reaches them, carry
 known at the refresh (which picks the step) and move with a made-up grid; a fill at an open past
 the target is 0R less its cost; a weekend folds into one window; the filters (side, wrapping UTC
 hours, level size); settings refused by name and an arm changing only what it names; the
-daily-limit warning; the notebook states no setting and defines no function. 9 mutants, all caught. **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
+daily-limit warning; the notebook states no setting and defines no function. 9 mutants, all caught. **1598 passed, 9 skipped** (2 Dec, later: + notebook 26's 13). **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
 
 ## 12. Known limitations / honest caveats
 
