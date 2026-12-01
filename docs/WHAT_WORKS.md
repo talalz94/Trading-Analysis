@@ -27,6 +27,47 @@
 
 ---
 
+## THE CHALLENGE FACTORY (2026-12-01) — buying many challenges multiplies the income, it does not make passing faster; the profit comes from the edge, not from the firms' payout structure
+
+The user (1 Dec): "lets start many accounts and keep taking accounts and do more risk, like if we
+have 20 accounts and 10 pass in a week ... keep repeating like a factory". `experiments/prop_factory.py`;
+rules committed (d54eb9e) before the run. $100K challenges started every weekday, the gold capped
+trade, funded accounts paid 80% monthly for up to 24 months; the same factory on made-up levels
+as the no-edge placebo.
+
+| per challenge ($100K), challenges started 2020 - Jun 2024 | passes | paid per funded account | net per challenge (fee and refund counted) | same, 2016-19 starts | same, 2006-15 |
+|---|---|---|---|---|---|
+| FundingPips 1-Step FLEX, challenge 2%, funded 1% | 99% | $15,300 | **+$14,400** | +$6,600 | +$9,800 |
+| FundingPips 1-Step FLEX, 2% / funded 1.5% | 99% | $23,700 | +$22,700 | +$9,900 | +$15,000 |
+| FundingPips 1-Step FLEX, 2.5% / 1% | 94% | $14,300 | +$12,700 | +$6,200 | +$8,900 |
+| FTMO 2-Step, 1.5% / 1% | 94% | $16,100 | +$15,200 | +$6,200 | +$8,600 |
+| FTMO 1-Step, 1.5% / 1% | 75% | $14,900 | +$10,500 | +$6,200 | +$7,000 |
+| FundedNext 1-Step, 2% / 1% | 66% | $12,000 | +$7,600 | +$4,300 | +$5,000 |
+| **the same FLEX 2% / 1% with NO edge (made-up levels)** | 40% | $3,600 | **+$755** | −$661 | +$85 |
+
+- **THE VERDICT FIXED BEFORE THE RUN: many settings are worth running.** Net per challenge is
+  positive and above the placebo in all three eras. Without the edge the factory breaks even at
+  best: the firms' structure alone does not pay.
+- **Lower challenge risk earns more per challenge.** Higher risk passes faster but fails more,
+  especially in quiet years (FLEX 2.5% passes 71% for 2016-19 starts, 1.5% passes 91%).
+- **Higher funded risk earns more**, up to what the funded daily limit allows: 1.5% on FLEX, whose
+  funded daily limit is 2%.
+- **"10 of 20 passing in a week" cannot happen with real trading here:**
+  - The daily loss limit caps a trade's risk (below 3% on a 3% day, 5% on a 5% day).
+  - The trade comes ~9 times a month, so the fastest median pass is still months (FTMO 1-Step at
+    2.5%: 2.8 months, half failing).
+  - Challenges started in the same week ride the same trades: they pass or fail TOGETHER. At 20 a
+    week FLEX 2.5% averages 18.6 passes a week in 2020-24 but none in 3% of weeks; at FTMO 2-Step
+    2.5%, none in 32% of weeks.
+- **The unconstrained totals are NOT reachable** ($0.6-1.6 million a month at 20 a week; $0.65-2.8
+  million of fees before payouts cover them). Every firm caps one trader's funded capital (Alpha
+  Capital $400K; The5ers one $100K High Stakes account at a time), so a factory is a few accounts
+  per firm, refilled as they are lost.
+- **B, TIME OF DAY: NOT ADOPTED.** Asia + London was chosen (fastest of the sessions in 2006-15). It
+  was faster in 2016-24 (0.56 against 0.43) but slower in 2024-26 (1.75 against 1.82). The one
+  steady pattern: touches in the New York session (13-21 UTC) were the weakest in all three
+  periods (speed 0.26 / 0.04 / 0.41). A lead only.
+
 ## THE TOP FIVE PROP FIRMS, AND WHICH MARKET WHEN (2026-12-01) — a one-step challenge with a wide loss limit fits the gold trade best: FundingPips 1-Step FLEX passes 94-99% of the time in 5-7 months; the classic two-steps take 11-13 months
 
 The user (1 Dec): "whats the best commodity or mix of commodity as per circumstances? ... and what

@@ -3672,3 +3672,11 @@ instant").
   (2016-19) and adding it at 0.4 size helped those starts (34 -> 21 months), slowed 2020-24 ones.
   GOTCHA: The5ers needs WRITTEN APPROVAL for automated trading, FundedNext a paid EA add-on --
   matters for the capped-order script.
+- **1 Dec, later: THE CHALLENGE FACTORY** (the user: "start many accounts ... do more risk ... like a
+  factory ... try different strategies, TF, patterns, news, time of days"). `experiments/prop_factory.py`
+  (rules d54eb9e). Many settings worth running in all three eras; best per challenge FLEX challenge
+  2% / funded 1-1.5% (+$14-23K a challenge for 2020-24 starts, +$6.6-9.9K for 2016-19); the no-edge
+  placebo nets ~0 (+$755 / -$661 / +$85) -- the edge pays, not the structure. More challenge risk
+  earns LESS per challenge; more funded risk more (to the funded daily limit). Same-week accounts are
+  one account copied; firm allocation caps are the real limit on scale. Time of day not adopted;
+  New York-session touches weakest in all three periods (a lead).

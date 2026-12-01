@@ -1145,6 +1145,13 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   templates, through the gold capped trade. Fastest with a high pass rate:
 │                        #   FundingPips 1-Step FLEX (12% target, 12% max, 3% daily, 0 days): 94-99% in
 │                        #   5-7 months (2020-24 starts); classic 2-steps 11-13 months at 1.5%
+├── prop_factory.py      # (2026-12-01) THE CHALLENGE FACTORY (rules d54eb9e): $100K challenges every weekday,
+│                        #   gold capped trade at rc, funded at rf paid 80% monthly up to 24 months
+│                        #   (_funded_life = prop_firm._funded_pay with payouts by month), fees/refunds by
+│                        #   firm; placebo = made-up levels. Worth running in every era (FLEX 2%/1%: 99%
+│                        #   pass, +$14.4K a challenge 2020-24; placebo +$755): the EDGE pays, not the
+│                        #   structure. Same-week accounts pass/fail together; firm caps bound the scale.
+│                        #   Time of day NOT adopted (New York touches weakest in all three periods)
 ├── long_bias.py         # (2026-12-01) A WEEK AHEAD: the trend over the last L weeks (4 = the Money Flow
 │                        #   Map's monthly view, 52 = classic momentum) and a news surprise score per
 │                        #   currency (medium+ surprises signed for the currency, halving every 4 weeks;
