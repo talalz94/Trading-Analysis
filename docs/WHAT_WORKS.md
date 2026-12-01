@@ -27,6 +27,36 @@
 
 ---
 
+## ONCE-A-DAY PENDING ORDERS (2026-12-02) — the gold trade without a program: still real, but 10-50x slower; it needs something watching the price all day
+
+The user: "why do i need an mt5 bot, i cant be running it all the time on my system. theres got to
+be an easier/efficient way". The trade's entry is a known price, so the orders can wait on the
+broker's server: each day at 03:00 UTC (8 AM in Pakistan), a buy stop at the next round level above
+the price and a sell stop at the next below (each only if price is half a day's range away), the
+stop and target attached; replaced the next day. `experiments/round_numbers_lab.py` (notebook 26),
+rule fixed before the run (6ba4ec0): they can replace the bot if they make money after costs and
+beat made-up levels in each of three periods. Cost $0.49 an ounce: a pending order cannot refuse a
+far fill ($0.20 + the plain order's $0.29 slip on ticks), against the bot's $0.30.
+
+| | trades a month | win % | R a trade after costs | beats made-up by | speed | FLEX challenge (pass, months) |
+|---|---|---|---|---|---|---|
+| 2006-15: bot / once-a-day orders | 7.3 / 3.2 | 75.8 / 74.9 | +0.070 / +0.016 | 0.116 / 0.098 | 1.04 / 0.02 | 89% in 7.2 (2%) / 49% in 27 (1.25%) |
+| 2016 - Jun 2024 | 6.5 / 2.6 | 73.1 / 73.1 | +0.049 / +0.023 | 0.100 / 0.099 | 0.41 / 0.04 | 89% in 11.4 / 78% in 51 |
+| Jul 2024 - Nov 2026 | 10.7 / 4.0 | 73.4 / 71.7 | +0.080 / +0.044 | 0.092 / 0.029 | 1.86 / 0.20 | 99% in 5.8 / none finished |
+
+- **By the rule fixed in advance, the orders CAN replace the bot**: positive after costs and above
+  made-up levels in every period. The rule did not ask about speed, and speed is the answer.
+- **They are 10-50x slower.** They get less than half the trades: one order a side, only where it
+  is armed at the refresh, at most once a day. Each trade also nets about half as much, because
+  the far fills are no longer refused. The challenge at 1.25% (two losses must fit a 3% day) takes
+  years.
+- **So the trade needs something watching the price all day.** FundingPips and Goat Funded Trader
+  ban VPS and VPN: there it means a small always-on computer at home (MT5 + the program; a UPS for
+  power cuts). FTMO allows a VPS (and FundedNext with its add-on): a rented server, at the cost of
+  a slower challenge.
+- **Not tried:** refreshing several times a day. That would get back trades, but not the far-fill
+  cost, which alone makes it about 3x slower (speed goes with the edge squared).
+
 ## INSTANT FUNDING (2026-12-02) — no challenge, but no faster money either: per $100K account, Goat Funded Trader's and FundedNext's instant accounts pay less over two years than the FundingPips FLEX challenge route
 
 The user: "check ... goatfunded and fundednext offers ... there is one offer that lets you get

@@ -1163,6 +1163,13 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   the FLEX route: per $100K bought 2020-24, 24 months: FLEX 1.5% $532 a month,
 │                        #   GOAT 1.25% $252 (72% lost within a year), Premium $239, FundedNext $15.
 │                        #   bench_rows() puts a challenge route's payouts on the same clock
+├── round_numbers_lab.py # (2026-12-02) NOTEBOOK 26's object: Lab(cfg) runs the gold trade on 1m (both 1m
+│                        #   folders, START..END) at real and made-up levels with the config's settings;
+│                        #   .summary .equity .by .table .chart .challenge; compare(cfg) = one row per COMPARE
+│                        #   arm. ORDERS "daily" = ONCE-A-DAY PENDING ORDERS (_daily, numba; rule 6ba4ec0):
+│                        #   real (beats made-up in 2006-15, 2016-24, 2024-26) but 10-50x slower: 3-4 trades a
+│                        #   month, $0.49 plain fills; FLEX at 1.25% takes years. A program watching all day
+│                        #   is needed (home machine for FundingPips / GFT, a VPS at FTMO / FundedNext)
 ├── round_numbers_eth.py # (2026-12-02) the gold trade on Binance ETH 5m 2019-26 (rules ba7b83e): the run
 │                        #   past is REAL (+0.117R over made-up, t 4.7, 7 of 8 years) but NOT a trade on 5m
 │                        #   (worst reading -0.067R; the reading decides ~10% of ETH's trades, gold's
@@ -1370,7 +1377,13 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 ├── ema_mtf.py · session_timing.py · exit_design.py   # worked examples (each with a description)
 └── README.md
 scenarios/presets/       # tuned, named, versioned scenario configs (JSON; git-tracked, reloadable)
-notebooks/               # 25_break_retest + nb25_config.py (2026-11-16) = "enter only at the breakout's
+notebooks/               # 26_gold_round_numbers + nb26_config.py (2026-12-02) = THE GOLD ROUND-NUMBER TRADE to
+                         #   study and improve (the user asked for it): summary vs made-up levels, total R,
+                         #   by year/hour/level, the latest trades, any trade on its 1m chart (lab.chart(i)),
+                         #   the challenge at RISK, COMPARE arms (speed vs as set). ORDERS = "bot" (every
+                         #   touch) | "daily" (pending orders once a day: real but 10-50x slower).
+                         #   experiments/round_numbers_lab.py; the bot's trades EQUAL the 1m study's (tested)
+                         # 25_break_retest + nb25_config.py (2026-11-16) = "enter only at the breakout's
                          #   stop" on 1m (experiments/break_retest.py); tables only, RERUN = False reads
                          #   the saved grids (the config's costs count only with RERUN = True)
                          # 24_level_bounce + nb24_config.py (2026-11-11) = the level-bounce scalping idea on
@@ -2097,7 +2110,15 @@ INSTANT FUNDING (`test_prop_instant.py`, 2 Dec):
   New York in winter and summer; the trades are the factory's; the decision as fixed.
 
 12 mutants, all caught. ETH (`test_round_numbers_eth.py`): UTC days, every traded grid >= 1 DATR,
-24 hours at most, the cost 0.05% of the entry in R, the trades equal the 1m study's kernel. **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
+24 hours at most, the cost 0.05% of the entry in R, the trades equal the 1m study's kernel.
+
+NOTEBOOK 26 (`test_round_numbers_lab.py`, 2 Dec): the bot's round AND made-up trades equal the 1m
+study's on its own dates; once-a-day orders go to the next level above and below, only where price
+is AWAY from it, fill once a window on the first candle that reaches them, carry the day's range
+known at the refresh (which picks the step) and move with a made-up grid; a fill at an open past
+the target is 0R less its cost; a weekend folds into one window; the filters (side, wrapping UTC
+hours, level size); settings refused by name and an arm changing only what it names; the
+daily-limit warning; the notebook states no setting and defines no function. 9 mutants, all caught. **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
 
 ## 12. Known limitations / honest caveats
 

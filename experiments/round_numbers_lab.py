@@ -35,6 +35,17 @@ each of 2006-15, Jan 2016 - Jun 2024 and Jul 2024 - Nov 2026. Reported beside th
 month, win %, R after costs, the speed score (trades a year x mean^2 / variance), and the FundingPips
 1-Step FLEX challenge -- the bot at 2%, the orders at 1.25% (two losses within the 3% daily limit).
 
+RESULT (docs/WHAT_WORKS.md, "ONCE-A-DAY PENDING ORDERS"): by the rule fixed above, once-a-day
+orders CAN replace the bot -- they make money after costs and beat made-up levels in all three
+periods. But they are 10-50x SLOWER, and the rule did not ask about speed:
+  - 3-4 trades a month instead of 7-11 (orders only at the nearest level each side, only if it is
+    armed at the refresh, once a day); +0.016 / +0.023 / +0.044R a trade after the plain fill's
+    cost instead of +0.070 / +0.049 / +0.080; speed 0.02 / 0.04 / 0.20 against 1.04 / 0.41 / 1.86.
+  - The FLEX challenge at 1.25%: 49% pass in 27 months (2006-15 starts), 78% in 51 months (2016-24),
+    none finished by Nov 2026 (2024-26); the bot at 2%: 89% / 89% / 99% in 7.2 / 11.4 / 5.8 months.
+  - So the trade needs something watching the price all day: the program on an always-on machine
+    at home (FundingPips / GFT ban VPS) or on a VPS at a firm that allows one (FTMO, FundedNext).
+
     Lab(cfg) / lab(cfg): .summary() .equity() .by(what) .table(n) .chart(i) .challenge()
     compare(cfg): one row per COMPARE arm
     python -m experiments.round_numbers_lab      (the daily-vs-bot verdict, ~5 min with the old years)

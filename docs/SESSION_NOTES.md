@@ -3732,3 +3732,18 @@ instant").
   - Other markets, already answered by earlier studies: BTC / USD/JPY / Nasdaq 1m no effect; WTI,
     silver, copper, platinum, S&P 500, GBP/USD fail; EUR/USD, USD/CAD, AUD/USD real but costs eat it;
     gold + the 4h trendline breaks on 12 markets (COMBO) passed 43% against gold alone's 94%.
+- **2 Dec, later: NOTEBOOK 26 + ONCE-A-DAY PENDING ORDERS** (the user: "why do i need an mt5 bot, i
+  cant be running it all the time on my system ... prepare an easy to follow, to the point, python
+  notebook ... visualize and study the trades and work on improving them, make them faster").
+  - `notebooks/26_gold_round_numbers.ipynb` + `nb26_config.py` (settings in 7 sections, COMPARE
+    arms), orchestration `experiments/round_numbers_lab.py` (`Lab`, `compare`); the bot's trades
+    equal the 1m study's (round and made-up). Executed: 2024-26, 304 trades, 73.4% vs made-up 67.2%,
+    +0.080R after $0.30, FLEX at 2% 99% pass in 5.8 months. COMPARE on these 2.5 years (leads only,
+    never checked on 20 years): target 0.10 speed x1.19, away 0.3 x1.05 (17 trades a month, 3.3
+    months), target 0.20 x0.31, stop 0.25 x0.83, no $50 levels x0.35.
+  - ONCE-A-DAY PENDING ORDERS (rule 6ba4ec0): real (beats made-up in all three periods) but 10-50x
+    slower -- 3-4 trades a month, +0.016 / +0.023 / +0.044R at $0.49 plain fills; FLEX at 1.25% 49% in
+    27 months / 78% in 51 / none finished. The pre-registered rule passed; it did not ask about speed.
+    So: a program watching all day -- an always-on machine at home for FundingPips / GFT (they ban
+    VPS), or a VPS at FTMO / FundedNext. NOT TRIED: several refreshes a day (the far-fill cost alone
+    makes it ~3x slower).
