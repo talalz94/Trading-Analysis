@@ -67,7 +67,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1566 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1585 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -2097,7 +2097,7 @@ INSTANT FUNDING (`test_prop_instant.py`, 2 Dec):
   New York in winter and summer; the trades are the factory's; the decision as fixed.
 
 12 mutants, all caught. ETH (`test_round_numbers_eth.py`): UTC days, every traded grid >= 1 DATR,
-24 hours at most, the cost 0.05% of the entry in R, the trades equal the 1m study's kernel.
+24 hours at most, the cost 0.05% of the entry in R, the trades equal the 1m study's kernel. **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
 
 ## 12. Known limitations / honest caveats
 
