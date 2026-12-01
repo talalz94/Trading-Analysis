@@ -27,6 +27,61 @@
 
 ---
 
+## THE TOP FIVE PROP FIRMS, AND WHICH MARKET WHEN (2026-12-01) — a one-step challenge with a wide loss limit fits the gold trade best: FundingPips 1-Step FLEX passes 94-99% of the time in 5-7 months; the classic two-steps take 11-13 months
+
+The user (1 Dec): "whats the best commodity or mix of commodity as per circumstances? ... and what
+timeframe to pass, you need to fetch latest prop firms criterias pick top 5 prop firms".
+`experiments/prop_firms_2026.py`; each firm's rules as its own site stated them on 1 Dec 2026.
+Rules change often: check before buying.
+
+| firm, program ($100K) | targets | daily loss | max loss | min days | fee | notes |
+|---|---|---|---|---|---|---|
+| FTMO 2-Step | 10% / 5% | 5% | 10% static | 4 | €540 (−20% now) | refunded; up to 90%; EAs allowed; funded: no orders 2 min around news, close before weekends (Standard) |
+| FTMO 1-Step | 10% | 3% | 10% trailing (end of day) | – | – | best day ≤ 50% of profit |
+| FundedNext Stellar 2-Step | 8% / 5% | 5% | 10% static | 5 | $550 | refunded; EAs need a paid add-on; weekends allowed |
+| FundedNext Stellar 1-Step | 10% | 3% | 6% static | 2 | $570 | |
+| The5ers High Stakes | 10% / 5% | 5% | 10% | 3 profitable days (≥0.5%) | – | automated trading needs written approval |
+| The5ers Hyper Growth | 10% | 3% | 6% | – | – | |
+| FundingPips 2-Step | 8% / 5% | 5% | 10% | 3 | $652 | |
+| **FundingPips 1-Step FLEX** | **12%** | **3%** (2% funded) | **12%** | **0** | **$666** | no consistency rule; biweekly 80% |
+| Alpha Capital Pro 10% / Swing | 10% / 5% | 5% | 10% static | 3 | – | no refund; metals 1:30 |
+| Alpha Capital One 10% | 10% | 4% | 6% trailing | 1 | $477 | metals leverage 1:9 |
+
+**The gold trade (capped order, $0.30 a round trip) through each, challenges started 2020 - Jun
+2024 (today's market):**
+
+| program | risk a trade | passes | months to pass | months to get funded, counting restarts |
+|---|---|---|---|---|
+| FundingPips 1-Step FLEX (loss limit fixed) | 2% | 99% | 6.9 | 7.0 |
+| FundingPips 1-Step FLEX (loss limit fixed) | 2.5% | 94% | 5.2 | 5.5 |
+| FundingPips 1-Step FLEX (if the limit trails) | 2% | 74% | 5.6 | 7.6 |
+| FTMO 1-Step | 2.5% | 52% | 2.8 | 5.4 |
+| FundedNext 1-Step / The5ers Hyper Growth | 1.5% | 81% | 6.9 | 8.5 |
+| FundedNext 1-Step / The5ers Hyper Growth | 2.5% | 52% | 2.9 | 5.6 |
+| FundedNext / FundingPips 2-Step (8% / 5%) | 1.5% | 92% | 11.2 | 12.2 |
+| FTMO 2-Step / The5ers High Stakes / Alpha Pro 10% | 1.5% | 93% | 12.8 | 13.7 |
+
+- **Why the 1-Step FLEX fits:** one phase, and the loss limit (12%) is as far away as the target.
+  A small steady edge needs room more than it needs a low target. The two-steps make it climb
+  twice, the 6% one-steps leave little room.
+- **Over all eras (2006-24 starts) it is slower but holds:** 2.5% → 83% pass, 6.8 months.
+- **Not modelled:** best-day rules, news windows, The5ers' profitable-day size. The FLEX page does not
+  say whether its 12% limit is fixed or trails, so both are shown. Passing at 2.5% leaves a funded
+  account that often fails within a year (27% kept it). Trade the funded account at 1-1.5%: FLEX's
+  funded daily limit is 2%.
+- **WHICH MARKET WHEN (all backtests):**
+  - Gold is the only market where a tested trade pays after costs. The round-number run past made
+    money in 17 of 21 years. Strongest when gold trends with wide days (2008-09, 2021, 2023-24:
+    +0.10..+0.15R a trade); nothing in 2016-19.
+  - EUR/USD at twice the size (+0.032R) is the only other one, and it earned in gold's quiet years
+    (2016 +0.09, 2017 +0.14, 2019 +0.06R; yearly correlation with gold −0.12).
+  - In the challenge simulation, adding EUR/USD at 0.4 of gold's size cut the wait for 2016-19
+    starts from 34 to 21 months at the same pass rate (82-85%). For 2020-24 starts it slowed it.
+    Nothing tested predicts which era is coming (the active-market filter failed), so this is a
+    watch-and-switch idea, not a tested rule.
+  - Everything else tested pays nothing after costs: silver, platinum, copper, oil, the S&P 500,
+    Nasdaq, BTC, USD/JPY, GBP/USD, AUD/USD, USD/CAD, news trades, weekly trend and news leans.
+
 ## HOW MUCH TO RISK A TRADE IN A CHALLENGE (2026-12-01) — betting a share of the room left above the floor is NOT better; in today's market a fixed 2.5% gives the shortest wait, about 9 months to get funded
 
 `experiments/prop_sizing.py`, rules committed (9c9df24) before the run. The gold trade with the

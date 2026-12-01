@@ -3662,3 +3662,13 @@ instant").
     10.3). prop_firm._phase takes room=0 by default (unchanged; 9 tests).
   - BOTTOM LINE OF 1 DEC: every trade-side idea failed or was small; the trade is gold + the $0.50
     cap; about 8-9 months in today's market. Going faster needs a stronger edge than any found.
+- **1 Dec, later: THE TOP FIVE PROP FIRMS** (the user: "whats the best commodity or mix ... and what
+  timeframe to pass, you need to fetch latest prop firms criterias pick top 5"). Rules read from the
+  firms' own sites (FTMO, FundedNext, The5ers, Alpha Capital via a reader; FundingPips refused it
+  with HTTP 429 and was read in the built-in browser). `experiments/prop_firms_2026.py`: FundingPips
+  1-Step FLEX (12% / 12% / 3% daily, no min days, no consistency rule) fits the gold trade best --
+  94-99% pass in 5-7 months for 2020-24 starts (74% if its limit trails); FTMO 1-Step 52% in 2.8
+  months at 2.5%; classic 2-steps 11-13 months at 1.5%. EUR/USD x2 earned in gold's quiet years
+  (2016-19) and adding it at 0.4 size helped those starts (34 -> 21 months), slowed 2020-24 ones.
+  GOTCHA: The5ers needs WRITTEN APPROVAL for automated trading, FundedNext a paid EA add-on --
+  matters for the capped-order script.

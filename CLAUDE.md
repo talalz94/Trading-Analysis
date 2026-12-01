@@ -1140,6 +1140,11 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 ├── prop_sizing.py       # (2026-12-01) fixed vs ROOM sizing (f x balance above the floor; prop_firm._phase
 │                        #   room=, default 0 unchanged). Rules 9c9df24. Room NOT adopted (it stalls, not
 │                        #   fails); fixed 2.5% = today's shortest wait (~9 months to funded with restarts)
+├── prop_firms_2026.py   # (2026-12-01) THE TOP 5 FIRMS' CHALLENGES (FTMO, FundedNext, The5ers, FundingPips,
+│                        #   Alpha Capital; rules as their sites stated them 1 Dec 2026) as prop_firm
+│                        #   templates, through the gold capped trade. Fastest with a high pass rate:
+│                        #   FundingPips 1-Step FLEX (12% target, 12% max, 3% daily, 0 days): 94-99% in
+│                        #   5-7 months (2020-24 starts); classic 2-steps 11-13 months at 1.5%
 ├── long_bias.py         # (2026-12-01) A WEEK AHEAD: the trend over the last L weeks (4 = the Money Flow
 │                        #   Map's monthly view, 52 = classic momentum) and a news surprise score per
 │                        #   currency (medium+ surprises signed for the currency, halving every 4 weeks;
