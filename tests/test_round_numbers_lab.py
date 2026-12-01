@@ -1,0 +1,173 @@
+"""experiments/round_numbers_lab.py (notebook 26): the bot's trades are the 1m study's own; once-a-day
+pending orders go to the next round level above and below the price, only where price is AWAY from
+it, fill once a window on the first candle that reaches them, carry the day's range known at the
+refresh, and move with a made-up grid; a pending order filled at an open past its target counts as
+0R less its cost; a weekend folds into one window; the filters keep what they say; the settings are
+the config's and an arm changes only what it names; pending orders that could break the daily limit
+are warned about; and the notebook states no setting and defines no function."""
+import ast
+import json
+import pathlib
+import re
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from experiments import round_numbers_lab as L
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+NOTEBOOKS = ROOT / "notebooks"
+
+
+def config() -> dict:
+    cfg = {}
+    exec((NOTEBOOKS / "nb26_config.py").read_text(encoding="utf-8"), cfg)
+    return {k: v for k, v in cfg.items() if k.isupper()}
+
+
+def test_notebook_26_states_no_setting_and_defines_no_function():
+    nb = json.loads((NOTEBOOKS / "26_gold_round_numbers.ipynb").read_text(encoding="utf-8"))
+    bad = []
+    for c in nb["cells"]:
+        if c["cell_type"] != "code":
+            continue
+        src = "".join(c["source"])
+        bad += [l for l in src.splitlines() if re.match(r"\s*[A-Z][A-Z0-9_]*\s*=[^=]", l)]
+        bad += [n.name for n in ast.walk(ast.parse(src))
+                if isinstance(n, (ast.FunctionDef, ast.ClassDef))]
+    assert not bad, bad
+
+
+def test_notebook_26_config_has_every_setting_at_the_tested_values():
+    cfg = config()
+    assert set(L.CONFIG_NAMES) <= set(cfg)
+    assert (cfg["STEPS"], cfg["SPACING"], cfg["AWAY"], cfg["TARGET"], cfg["STOP"], cfg["HOURS"]) == \
+        ((50, 100, 500, 1000), 1.0, 0.5, 0.15, 0.3, 24)
+    for arm in cfg["COMPARE"].values():
+        assert set(arm) <= set(L.CONFIG_NAMES)
+
+
+def test_the_bot_trades_are_the_1m_studys_own():
+    if not (ROOT / "data" / "xauusd_1m").exists():
+        pytest.skip("needs data/xauusd_1m")
+    from experiments import round_numbers_1m as G
+    cfg = dict(config(), START=G.START, END=G.END, ORDERS="bot", SIDES="both", UTC_HOURS=None,
+               MIN_LEVEL=0)
+    lab = L.Lab(cfg)
+    tr = pd.read_parquet(ROOT / "experiments/results/round_numbers/gold_1m/trades.parquet")
+    tr = tr[(tr["rule"] == 3) & (tr["back"] == 0.3) & tr["own"] & (tr["market"] == "Gold")
+            & (tr["base"] == "1m")]
+    for kind, grid in (("round", tr["grid"] == 0), ("made-up", tr["grid"] > 0)):
+        a = lab.all[lab.all["kind"] == kind].sort_values(["k", "level"])
+        b = tr[grid].sort_values(["k", "level"])
+        assert len(a) == len(b)
+        np.testing.assert_array_equal(a["k"].to_numpy(), b["k"].to_numpy())
+        np.testing.assert_allclose(a["level"].to_numpy(), b["level"].to_numpy())
+        np.testing.assert_allclose(a["r"].to_numpy(), b["r"].to_numpy())
+
+
+def daily(c, A=10.0, steps=(50, 100), spacing=1.0, away=0.5, phase=0.0, windows=None):
+    c = np.asarray(c, float)
+    h, l = c + 0.1, c - 0.1
+    Av = np.full(len(c), A) if np.isscalar(A) else np.asarray(A, float)
+    st, en = windows or (np.array([1]), np.array([len(c)]))
+    m = 2 * len(st) + 2
+    k, Lv, s, a, S = np.zeros(m, np.int64), np.zeros(m), np.zeros(m, np.int64), np.zeros(m), np.zeros(m)
+    n = L._daily(h, l, c, Av, np.asarray(st, np.int64), np.asarray(en, np.int64),
+                 np.array(steps, float), spacing, away, phase, k, Lv, s, a, S)
+    return [(int(k[i]), float(Lv[i]), int(s[i]), float(a[i]), float(S[i])) for i in range(n)]
+
+
+def test_pending_orders_go_to_the_next_level_above_and_below_and_fill_once():
+    # last close before the refresh 1023 -> a buy stop at 1050, a sell stop at 1000 (step 50 >= DATR 10)
+    c = [1023, 1030, 1045, 1050.05, 1040, 1010, 999.95, 1020, 1050.2, 1060]
+    ev = daily(c)
+    assert ev == [(3, 1050.0, -1, 10.0, 50.0), (6, 1000.0, 1, 10.0, 50.0)]   # 1050 again at 8: no
+
+
+def test_no_order_where_price_is_not_away_from_the_level():
+    c = [1048, 1049, 1050.05, 1046, 1001, 999.9]
+    ev = daily(c)                                       # 1050 is 2 away (< 0.5 x 10): no buy stop
+    assert ev == [(5, 1000.0, 1, 10.0, 50.0)]
+
+
+def test_the_days_range_is_the_one_known_at_the_refresh_and_picks_the_step():
+    c = [1023, 1030, 1050.05, 1040]
+    A = [60.0, 60.0, 5.0, 5.0]                          # 60 at the refresh: the 100 grid
+    assert daily(c, A=A) == []                          # 1000 / 1100: neither reached
+    assert daily([1023, 1060, 1100.05], A=[60.0, 60.0, 60.0]) == [(2, 1100.0, -1, 60.0, 100.0)]
+
+
+def test_a_made_up_grid_moves_the_orders():
+    ev = daily([1030, 1060, 1068.8, 1000], phase=0.375)
+    assert ev[0][:3] == (2, 1068.75, -1)                # (20 + 0.375) x 50 + 50
+    assert ev[1][:3] == (3, 1018.75, 1)                 # (20 + 0.375) x 50, 11.25 below 1030
+    assert [e[:3] for e in daily([1023, 1060, 1068.8, 1000], phase=0.375)] == [(2, 1068.75, -1)]
+
+
+def test_each_window_places_its_own_orders():
+    c = [1023, 1050.05, 1040, 1050.05, 1060]
+    ev = daily(c, windows=(np.array([1, 3]), np.array([3, 5])))
+    assert [e[0] for e in ev] == [1, 3]                 # the same level, once in each window
+
+
+def test_a_weekend_folds_into_one_window():
+    t = pd.to_datetime(["2026-10-30 02:00", "2026-10-30 03:00", "2026-10-30 20:00",
+                        "2026-11-01 23:00", "2026-11-02 02:00", "2026-11-02 03:00"], utc=True)
+    st, en = L.refresh_windows(t.asi8, 3)
+    assert list(st) == [1, 3, 5] and list(en) == [3, 5, 6]
+
+
+def frame(rows, A=10.0):
+    t = pd.date_range("2026-11-02 00:00", periods=len(rows), freq="1min", tz="UTC")
+    o, h, l, c = (np.array(x, float) for x in zip(*rows))
+    return pd.DataFrame({"open_time": t, "open": o, "high": h, "low": l, "close": c, "A": A})
+
+
+def test_a_pending_order_filled_past_its_target_costs_its_spread_and_nothing_more():
+    s = L.settings(dict(config(), ORDERS="daily", REFRESH_UTC=0, COST_DAILY=0.5))
+    # the last close before the 00:00 refresh is 1030: a sell stop at 1000, a buy stop at 1050
+    rows = [(1030, 1031, 1029, 1030)] * 3 + [(996, 997, 995, 996)] * 6
+    df = pd.concat([frame([(1030, 1031, 1029, 1030)]).assign(
+        open_time=pd.Timestamp("2026-11-01 23:59", tz="UTC")), frame(rows)], ignore_index=True)
+    tr = L.trades(df, s)
+    real = tr[tr["kind"] == "round"]
+    # sell stop at 1000 (1030 is 30 away), target 1000 - 1.5 = 998.5; candle opens at 996: past it
+    assert len(real) == 1 and real["r"].iloc[0] == 0.0
+    assert real["entry"].iloc[0] == 996.0
+    assert real["net"].iloc[0] == pytest.approx(-0.5 / abs(996.0 - 1003.0))
+
+
+def test_the_filters_keep_what_they_say():
+    ev = pd.DataFrame({"k": [0, 1, 2, 3], "side": [1, -1, 1, -1], "step": [50.0, 100.0, 500.0, 50.0],
+                       "level": 0.0, "grid": 0, "A": 1.0})
+    t = pd.to_datetime(["2026-11-02 02:00", "2026-11-02 08:00", "2026-11-02 15:00",
+                        "2026-11-02 22:00"], utc=True).asi8
+    base = dict(SIDES="both", UTC_HOURS=None, MIN_LEVEL=0)
+    assert list(L._keep(ev, t, dict(base, SIDES="sell"))["k"]) == [0, 2]
+    assert list(L._keep(ev, t, dict(base, SIDES="buy"))["k"]) == [1, 3]
+    assert list(L._keep(ev, t, dict(base, UTC_HOURS=(7, 21)))["k"]) == [1, 2]
+    assert list(L._keep(ev, t, dict(base, UTC_HOURS=(21, 7)))["k"]) == [0, 3]
+    assert list(L._keep(ev, t, dict(base, MIN_LEVEL=100))["k"]) == [1, 2]
+
+
+def test_the_settings_are_the_configs_and_an_arm_changes_only_what_it_names():
+    cfg = config()
+    s = L.settings(cfg, TARGET=0.2)
+    assert s["TARGET"] == 0.2 and all(s[k] == cfg[k] for k in L.CONFIG_NAMES if k != "TARGET")
+    mine = dict(cfg, TARGET=0.12)                       # an edited config keeps its own values
+    s = L.settings(mine, STOP=0.25)
+    assert s["STOP"] == 0.25 and all(s[k] == mine[k] for k in L.CONFIG_NAMES if k != "STOP")
+    with pytest.raises(KeyError, match="TARGTE"):
+        L.settings(cfg, TARGTE=0.2)
+    with pytest.raises(KeyError, match="RISK"):
+        L.settings({k: v for k, v in cfg.items() if k != "RISK"})
+    with pytest.raises(ValueError):
+        L.settings(cfg, ORDERS="phone")
+
+
+def test_pending_orders_that_could_break_the_daily_limit_are_warned_about():
+    assert L.daily_limit_note("daily", 1.25, 0.03) is None          # 2 x 1.25 x 1.1 = 2.75 < 3
+    assert "1.36%" in L.daily_limit_note("daily", 2.0, 0.03)
+    assert L.daily_limit_note("bot", 2.0, 0.03) is None             # a bot skips the second
