@@ -171,3 +171,47 @@ def test_pending_orders_that_could_break_the_daily_limit_are_warned_about():
     assert L.daily_limit_note("daily", 1.25, 0.03) is None          # 2 x 1.25 x 1.1 = 2.75 < 3
     assert "1.36%" in L.daily_limit_note("daily", 2.0, 0.03)
     assert L.daily_limit_note("bot", 2.0, 0.03) is None             # a bot skips the second
+
+
+def test_notebook_26_config_has_every_chart_setting_and_the_chart_cell():
+    cfg = config()
+    assert set(L.CHART_NAMES) <= set(cfg)
+    nb = json.loads((NOTEBOOKS / "26_gold_round_numbers.ipynb").read_text(encoding="utf-8"))
+    src = "".join("".join(c["source"]) for c in nb["cells"] if c["cell_type"] == "code")
+    assert "lab.figure(CFG)" in src and "open_in_browser" in src
+
+
+def test_the_charts_trades_are_the_labs_in_the_charts_columns():
+    x = pd.DataFrame({"k": [1, 3], "x": [2, 5], "side": [1, -1], "level": [4000.0, 4100.0],
+                      "entry": [4000.0, 4100.0], "stop": [4023.0, 4077.0],
+                      "target": [3988.5, 4111.5], "exit": [3988.5, 4077.0], "risk": [23.0, 23.0],
+                      "r": [0.5, -1.0], "net": [0.49, -1.01]}, index=[295, 297])
+    t = pd.Series(pd.date_range("2026-10-23 01:54", periods=6, freq="1min", tz="UTC"))
+    c = L.chart_trades(x, t)
+    assert list(c["side"]) == ["short", "long"]                  # +1 came from above = a sell
+    assert list(c["close_reason"]) == ["take_profit", "stop_loss"]
+    assert list(c["tid"]) == ["#295", "#297"]                    # the trades table's numbers
+    np.testing.assert_allclose(c["pnl"] / ((c["entry_price"] - c["stop_price"]).abs() * c["qty"]),
+                               [0.49, -1.01])                    # the chart's R is the net R
+    assert c["entry_time"].iloc[0] == t.iloc[1] and c["exit_time"].iloc[1] == t.iloc[5]
+
+
+def test_the_chart_opens_on_its_window_with_its_trades_and_levels():
+    if not (ROOT / "data" / "xauusd_1m").exists():
+        pytest.skip("needs data/xauusd_1m")
+    cfg = dict(config(), START="2026-09-01", END="2026-11-11", TF="15m", DAYS=3,
+               LINE_TFS=("15m",), FVG_TFS=("15m",), SR_TFS=("15m",), NEWS=None,
+               OPEN_WITH=dict(trendlines=("15m",), gaps=(), zones=()), CHART_END=None,
+               SHOW_MADE_UP_LEVELS=True)
+    lab = L.Lab(cfg)
+    i = int(lab.round.index[-3])
+    start, end = lab.window(cfg, trade=i)
+    t = lab.round.loc[i, "time"]
+    assert start <= t < end
+    fig = lab.figure(cfg, trade=i)
+    inside = lab.round[(lab.round["time"] >= start) & (lab.round["time"] < end)]
+    ents = [d for d in fig.data if d.name and "entries" in d.name]
+    assert sum(len(d.x) for d in ents) == len(inside)
+    lv = [d for d in fig.data if d.name and d.name.startswith("round levels")][0]
+    assert set(inside["level"]) <= {y for y in lv.y if y is not None}
+    assert any(d.name and d.name.startswith("made-up") and d.visible == "legendonly" for d in fig.data)

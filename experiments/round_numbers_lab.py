@@ -68,6 +68,11 @@ from experiments.fvg_magnet import daily_atr_on
 CONFIG_NAMES = ("START", "END", "STEPS", "SPACING", "AWAY", "TARGET", "STOP", "HOURS", "ORDERS",
                 "REFRESH_UTC", "COST_BOT", "COST_DAILY", "SIDES", "UTC_HOURS", "MIN_LEVEL",
                 "RISK", "FIRM", "TRADE", "COMPARE")
+# the chart's settings (nb26_config.py §8): the market view's own names, read by its figure()
+CHART_NAMES = ("TF", "DAYS", "CHART_END", "CHART_TRADE", "TF_WARMUP_BARS", "SHOW_TRENDLINES",
+               "LINE_TFS", "FVG_DRAW", "FVG_TFS", "SHOW_SR_ZONES", "SR_TFS", "TRENDLINE",
+               "FVG_MITIGATION", "FVG_MIN_SIZE_ATR", "NEWS", "OPEN_WITH", "REWIND",
+               "SHOW_ROUND_LEVELS", "SHOW_MADE_UP_LEVELS")
 NEW_FROM = G.START                                  # data/xauusd_1m; older in data/xauusd_1m_old
 OLD_FROM = G.OLD_START                              # 2006: the years before are thin
 PHASES = (0.0,) + tuple(R.FAKE)                     # the real grid, then the two made-up ones
@@ -352,7 +357,9 @@ class Lab:
     """The trade as the config sets it, on gold 1m from START to END."""
 
     def __init__(self, cfg, **over):
+        self.cfg = cfg
         self.s = settings(cfg, **over)
+        self._frames: Dict[str, pd.DataFrame] = {}
         self.df = candles(self.s["START"], self.s["END"])
         self.all = trades(self.df, self.s)
         self.round = self.all[self.all["kind"] == "round"].reset_index(drop=True)
@@ -469,6 +476,164 @@ class Lab:
         if note:
             out["warning"] = note
         return out
+
+
+    # ── the project's chart, in its own browser window ────────────────────────────────────────
+    def _tf_frame(self, tf: str) -> pd.DataFrame:
+        """The lab's 1m candles at `tf` (resampled once, kept), with the `t` column charts read."""
+        from quant.data.timeframe import tf_minutes
+        if tf not in self._frames:
+            m = tf_minutes(tf)
+            d = self.df[["open_time", "open", "high", "low", "close"]]
+            if m > 1:
+                agg = {"open": "first", "high": "max", "low": "min", "close": "last"}
+                d = (d.set_index("open_time").resample(f"{m}min", label="left", closed="left")
+                     .agg(agg).dropna(subset=["open"]).reset_index())
+            d = d.reset_index(drop=True).copy()
+            d["t"] = d["open_time"]
+            self._frames[tf] = d
+        return self._frames[tf]
+
+    def window(self, cfg=None, trade=None):
+        """(first candle shown, the end) of the chart: DAYS of trading counted in TF candles,
+        ending at CHART_END (or the last candle), or centred on a trade (CHART_TRADE / `trade`)."""
+        from quant.data.timeframe import tf_minutes
+        c = _ns(cfg if cfg is not None else self.cfg)
+        f = self._tf_frame(c.TF)
+        t = f["open_time"]
+        n = max(1, int(round(float(c.DAYS) * 1440 / tf_minutes(c.TF))))
+        trade = c.CHART_TRADE if trade is None else trade
+        if trade is not None:
+            if self.round.empty:
+                raise ValueError("no trades to centre the chart on")
+            k = int(np.searchsorted(t.astype("int64").to_numpy(),
+                                    self.round.iloc[int(trade)]["time"].value, side="right"))
+            j0 = max(0, k - n // 2)
+            j1 = min(len(f), j0 + n)
+        else:
+            end = (pd.Timestamp(c.CHART_END, tz="UTC") if c.CHART_END else t.iloc[-1]
+                   + pd.Timedelta(minutes=tf_minutes(c.TF)))
+            j1 = int(np.searchsorted(t.astype("int64").to_numpy(), end.value, side="left"))
+            j0 = max(0, j1 - n)
+        if j1 <= j0:
+            raise ValueError(f"no {c.TF} candles in the chart's window -- check CHART_END / START..END")
+        return t.iloc[j0], t.iloc[j1 - 1] + pd.Timedelta(minutes=tf_minutes(c.TF))
+
+    def figure(self, cfg=None, trade=None, **overrides):
+        """The market view's chart (quant.research.market_view: candles at TF, trendlines / gaps /
+        zones from LINE_TFS / FVG_TFS / SR_TFS, the news strip, the menus, rewind) on this gold,
+        with every trade in the window -- entry, stop, target, exit -- and the round levels the
+        trade uses. `cfg` = the config to read the chart settings from (the notebook passes the
+        reloaded module, so a changed §8 counts without rebuilding the lab); `trade` = a number
+        from .table() to centre on. `overrides` go to pattern_figure."""
+        from quant.data.timeframe import tf_minutes
+        import importlib
+        MV = importlib.import_module("quant.research.market_view")   # the package exports a
+        # function of the same name, so `from quant.research import market_view` is not the module
+        c = _ns(cfg if cfg is not None else self.cfg)
+        missing = [k for k in CHART_NAMES if not hasattr(c, k)]
+        if missing:
+            raise KeyError(f"the config has no {', '.join(missing)} -- §8 of notebooks/nb26_config.py "
+                           "lists them")
+        MV._check(c)
+        start, end = self.window(c, trade)
+        warm = int(c.TF_WARMUP_BARS)
+        need = {c.TF}
+        for on, key, _ in MV.FEATURES:
+            if getattr(c, on, True):
+                need |= set(getattr(c, key, ()) or ())
+        frames = {}
+        for tf in need:
+            f = self._tf_frame(tf)
+            t = f["open_time"]
+            tn = t.astype("int64").to_numpy()
+            j0 = int(np.searchsorted(tn, start.value, side="left"))
+            j1 = int(np.searchsorted(tn, end.value, side="left"))
+            frames[tf] = f.iloc[max(0, j0 - warm):j1].reset_index(drop=True)
+        df = frames.pop(c.TF)
+        news = pd.DataFrame()
+        if c.NEWS:
+            from quant.news import load_events
+            news = load_events(start - pd.Timedelta(days=1), end + pd.Timedelta(days=1),
+                               coverage=c.NEWS)
+        view = MV.MarketView(cfg=c, name="Gold", symbol="XAUUSD", source="dukascopy", df=df,
+                             frames=frames, view_start=start, latest=df["open_time"].iloc[-1],
+                             now=end, news=news, notes=[])
+        x = self.round[(self.round["time"] >= start) & (self.round["time"] < end)]
+        tr = chart_trades(x, self.df["open_time"])
+        won = int((x["r"] > 0).sum())
+        kw = dict(trades=tr if len(tr) else None, trade_tp_rr=self.s["TARGET"] / self.s["STOP"],
+                  start_visible=MV.open_with(c) + ("trades",),
+                  title=(f"Gold {c.TF}  ·  {start:%d %b} - {end:%d %b %Y} UTC  ·  {len(x)} trades "
+                         f"({won} won, {len(x) - won} lost, {x['net'].sum():+.2f}R after costs)"))
+        kw.update(overrides)
+        fig = view.figure(**kw)
+        if c.SHOW_ROUND_LEVELS or c.SHOW_MADE_UP_LEVELS:
+            self._levels(fig, df[df["open_time"] >= start], x, start, end, c)
+        return fig
+
+    def _levels(self, fig, d, x, start, end, c):
+        """The round levels in the window's price range (the smallest step >= SPACING x the day's
+        range at the window's end, plus any level a trade in it used), as dotted lines."""
+        if d.empty:
+            return
+        lo, hi = float(d["low"].min()), float(d["high"].max())
+        a = self.df["A"].to_numpy(float)
+        k = int(np.searchsorted(self.df["open_time"].astype("int64").to_numpy(), end.value,
+                                side="left")) - 1
+        A = a[max(0, min(k, len(a) - 1))]
+        steps = sorted(self.s["STEPS"])
+        S = next((s for s in steps if A == A and s >= self.s["SPACING"] * A), steps[-1])
+        for show, phases, name, colr, vis in (
+                (c.SHOW_ROUND_LEVELS, (0.0,), f"round levels (every ${S:,.0f})", "#c9a227", True),
+                (c.SHOW_MADE_UP_LEVELS, R.FAKE, "made-up levels (the comparison)", "#9e9e9e",
+                 "legendonly")):
+            if not show:
+                continue
+            ys = set()
+            for ph in phases:
+                for i in range(int(np.floor(lo / S)) - 1, int(np.ceil(hi / S)) + 2):
+                    y = (i + ph) * S
+                    if lo - 0.1 * S <= y <= hi + 0.1 * S:
+                        ys.add(round(y, 6))
+            if ph == 0.0 and len(phases) == 1:
+                ys |= set(np.round(x["level"].to_numpy(float), 6))
+            xs, yv = [], []
+            for y in sorted(ys):
+                xs += [start, end, None]
+                yv += [y, y, None]
+            fig.add_scatter(x=xs, y=yv, mode="lines", name=name,
+                            line=dict(color=colr, dash="dot", width=1.2), visible=vis,
+                            hovertemplate="%{y:,.2f}<extra>" + name.split(" (")[0] + "</extra>")
+
+
+def _ns(cfg):
+    """A config module as it is, a dict as attributes (the market view reads settings by name)."""
+    import types
+    return types.SimpleNamespace(**cfg) if isinstance(cfg, dict) else cfg
+
+
+def chart_trades(x: pd.DataFrame, t_open: pd.Series) -> pd.DataFrame:
+    """The lab's trades in the columns the project's charts draw (a backtest's trades table):
+    side long / short, entry, stop, exit, pnl in price for one unit (so R is pnl / risk), why it
+    closed, and its # from Lab.table()."""
+    if x.empty:
+        return pd.DataFrame(columns=["entry_time", "exit_time", "entry_price", "exit_price",
+                                     "stop_price", "side", "pnl", "qty", "close_reason", "tid",
+                                     "cause"])
+    t = pd.to_datetime(t_open, utc=True).reset_index(drop=True)
+    sell = x["side"].to_numpy() > 0                       # +1 = came from above = a sell
+    ex, stp, tgt = (x[k].to_numpy(float) for k in ("exit", "stop", "target"))
+    why = np.where(np.isclose(ex, tgt), "take_profit",
+                   np.where(np.isclose(ex, stp) | (np.where(sell, ex > stp, ex < stp)),
+                            "stop_loss", "time_stop"))
+    return pd.DataFrame({
+        "entry_time": t.iloc[x["k"].to_numpy(np.int64)].to_numpy(),
+        "exit_time": t.iloc[x["x"].to_numpy(np.int64)].to_numpy(),
+        "entry_price": x["entry"].to_numpy(float), "exit_price": ex, "stop_price": stp,
+        "side": np.where(sell, "short", "long"),
+        "pnl": (x["net"] * x["risk"]).to_numpy(float), "qty": 1.0, "close_reason": why,
+        "tid": [f"#{i}" for i in x.index], "cause": [f"{v:,.0f}" for v in x["level"]]})
 
 
 def daily_limit_note(orders: str, risk: float, daily: float):

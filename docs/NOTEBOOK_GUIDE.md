@@ -177,7 +177,7 @@ library is a screenshot of something that no longer happens.
 
 | notebook | config | what it is for |
 |---|---|---|
-| **`26_gold_round_numbers`** | `nb26_config.py` | **the gold round-number trade**: what it made against made-up levels, by year / hour / level, every trade on its 1m chart, the challenge, and COMPARE for ideas; `ORDERS` = a program (`bot`) or once-a-day pending orders (`daily`). Orchestration in `experiments/round_numbers_lab.py` (the trade logic lives in experiments/) |
+| **`26_gold_round_numbers`** | `nb26_config.py` | **the gold round-number trade**: what it made against made-up levels, by year / hour / level, every trade on its 1m chart, the challenge, and COMPARE for ideas; `ORDERS` = a program (`bot`) or once-a-day pending orders (`daily`). Its last cell opens the market view's full chart in a browser window (§8 of the config: `TF`, `DAYS`, `CHART_END` / `CHART_TRADE`, the layers) with the trades and the round levels on it. Orchestration in `experiments/round_numbers_lab.py` (the trade logic lives in experiments/) |
 | `25_break_retest` / `24_level_bounce` | `nb25_config.py` / `nb24_config.py` | the stop-run entry and the 1m level bounce: tables only |
 | **`23_break_confirmation_news`** | `nb23_config.py` | notebook 21 + news, patterns, previous D/W/M/Y highs and lows, market sessions, and S/R as role-coloured bands (docs/CHART_GUIDE.md) |
 | **`market_view`** | `market_view_config.py` | **no strategy**: any instrument's latest days on 1m, with lines, zones and gaps from 1m to 4h and the news |

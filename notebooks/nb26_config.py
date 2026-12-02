@@ -53,3 +53,38 @@ COMPARE = {
     "away 0.3": dict(AWAY=0.3),
     "no $50 levels": dict(MIN_LEVEL=100),
 }
+
+# ══ §8 THE CHART — the last cell opens it in its own browser window ═══════════════════════════
+# The market view's chart (notebooks/market_view_config.py has the same settings): trendlines, gaps
+# and zones from several timeframes, the news strip, the menus and rewind -- plus every gold trade
+# in the window (entry, stop, target, exit) and the round levels. Change this section and run only
+# the last cell; change §1-§7 and Run All.
+TF = "5m"               # the chart's candles: "1m", "5m", "15m", "1h", "4h"
+DAYS = 5                # how many days of trading it shows (counted in candles, so no empty weekends)
+CHART_END = None        # the window ends here (UTC, e.g. "2026-10-24"); None = the last candle
+CHART_TRADE = None      # or a # from the trades table: the window is centred on that trade
+TF_WARMUP_BARS = 800    # history before the window in each timeframe's own candles (computed only)
+
+SHOW_TRENDLINES = True
+LINE_TFS = ("5m", "15m", "1h", "4h")    # each list must include TF while its feature is on
+FVG_DRAW = True
+FVG_TFS = ("5m", "15m", "1h", "4h")
+SHOW_SR_ZONES = True
+SR_TFS = ("5m", "15m", "1h", "4h")
+OPEN_WITH = dict(trendlines=("1h", "4h"), gaps=("1h", "4h"), zones=("1h", "4h"))   # on at open
+
+TRENDLINE = dict(atr_mult=3.5, min_touches=3, lookback_pivots=16, line_tol_atr=0.3,
+                 min_span_bars=40, max_age_bars=500, break_buffer_atr=0.0,
+                 break_sustain_bars=1, fit="strict", wick_tol_atr=0.15)   # the alerts' strict lines
+FVG_MITIGATION = "ce"   # a gap dies at its midpoint
+FVG_MIN_SIZE_ATR = 0.50
+SR_SENSITIVITY = "normal"
+
+NEWS = {"USD": "medium", "EUR": "high", "GBP": "high", "JPY": "high"}   # None = no news strip
+NEWS_SHOW = "high"
+NEWS_TZ = "Asia/Karachi"
+
+SHOW_ROUND_LEVELS = True        # the round levels the trade uses, dotted gold
+SHOW_MADE_UP_LEVELS = False     # the made-up levels it is compared with (in the legend when True)
+REWIND = True                   # click a candle in the browser: everything clips to that moment
+HEIGHT = 900

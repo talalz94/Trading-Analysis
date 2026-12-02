@@ -3755,3 +3755,10 @@ instant").
   $439 = the best for a rented server but NOT matching FLEX (73% of its net), FundedNext 2-Step $422
   (+ add-ons), The Trading Pit 2-Phase $409, FTMO $404, FXIFY Classic $376, Blue Guardian 2 Step
   Standard $323. 2016-19 all $45-62. Not modelled: 2-minute holds (BG, Audacity), news windows.
+- **2 Dec, later: NOTEBOOK 26 CHART** (the user: "a notebook26 that i can open up a chart in the same
+  format/features we built ... timeframe etc ... in a seperate window ... by default keep the best
+  configs"). `Lab.figure(cfg)` builds the market view's MarketView from the lab's own 1m candles
+  (resampled per timeframe, nothing fetched) and adds the trades (`chart_trades`) and the round levels;
+  §8 of nb26_config.py (appended, the user's lines untouched) = TF 5m, DAYS 5, CHART_END / CHART_TRADE,
+  LINE/FVG/SR_TFS 5m-4h, the alerts' strict TRENDLINE, news strip, rewind; the last cell opens it with
+  open_in_browser. 15 s to load the lab, ~18 s to build the chart (5m, 5 days, four timeframes).

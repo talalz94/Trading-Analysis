@@ -67,7 +67,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1598 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1612 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -1388,6 +1388,10 @@ notebooks/               # 26_gold_round_numbers + nb26_config.py (2026-12-02) =
                          #   by year/hour/level, the latest trades, any trade on its 1m chart (lab.chart(i)),
                          #   the challenge at RISK, COMPARE arms (speed vs as set). ORDERS = "bot" (every
                          #   touch) | "daily" (pending orders once a day: real but 10-50x slower).
+                         #   LAST CELL: lab.figure(CFG) -> open_in_browser = the MARKET VIEW's chart
+                         #   (MarketView built from the lab's own 1m candles resampled to every
+                         #   timeframe -- nothing fetched) + the trades (chart_trades: the backtest
+                         #   columns pattern_figure draws) + the round levels; §8 of nb26_config.py
                          #   experiments/round_numbers_lab.py; the bot's trades EQUAL the 1m study's (tested)
                          # 25_break_retest + nb25_config.py (2026-11-16) = "enter only at the breakout's
                          #   stop" on 1m (experiments/break_retest.py); tables only, RERUN = False reads
@@ -2124,7 +2128,9 @@ is AWAY from it, fill once a window on the first candle that reaches them, carry
 known at the refresh (which picks the step) and move with a made-up grid; a fill at an open past
 the target is 0R less its cost; a weekend folds into one window; the filters (side, wrapping UTC
 hours, level size); settings refused by name and an arm changing only what it names; the
-daily-limit warning; the notebook states no setting and defines no function. 9 mutants, all caught.
+daily-limit warning; the notebook states no setting and defines no function. 9 mutants, all caught. THE CHART: §8 holds every chart setting and the notebook's last cell opens it; the trades become the
+chart's columns (a sell short, the close reason, the table's #, R = the net R); on real gold the
+window holds the trade it is centred on, every trade inside it is drawn and its level is a round level.
 
 WHICH FIRM FOR A BOT (`test_prop_firms_bots.py`, 2 Dec): a payout once a cycle with no trade open and
 at least $100, with profitable or traded days and consistency; a static limit never moves, a trailing
