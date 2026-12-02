@@ -27,6 +27,46 @@
 
 ---
 
+## WHICH PROP FIRM FOR A BOT (2026-12-02) — on a rented server, Audacity Capital is the best fit, at about three quarters of what FundingPips FLEX pays with the bot on a machine at home
+
+The user: "have we tested all major reliable prop firms?" ... "check those firms now completely".
+`experiments/prop_firms_bots.py`, rules and decision committed before the run (ed31a7c). Each firm's
+rules read from its own pages on 2 Dec 2026; each program's challenge AND funded account run with
+the gold trade, accounts bought every weekday, 24 months each.
+
+**Who allows what** (official pages):
+- **A bot on a rented server (VPS):** Blue Guardian (own EA, a dedicated VPS), The Trading Pit
+  (own EA, "You may use a VPS"), Audacity Capital (own EA, VPS allowed; its FAQ also says EAs are
+  not: ask first), FTMO, FundedNext (paid EA/VPS add-ons).
+- **A bot, VPS not stated:** FXIFY (its program pages say EAs allowed; its FAQ wants pre-approval).
+- **A bot only on your own machine:** FundingPips, Goat Funded Trader, Topstep (futures; no bots on
+  its Live accounts). E8's EA/VPS pages refused our reader: not run.
+- **No bots:** Maven, Apex, Take Profit Trader (third-party pages; its own help center did not
+  load). Lux allows own EAs but caps each trade's profit at $500 on $100K: not run.
+
+| per $100K, bought 2020 - Jun 2024, 24 months | challenge / funded risk | passed | months to pass | first payout | net | a month |
+|---|---|---|---|---|---|---|
+| **FundingPips 1-Step FLEX** (home machine only) | 2.5 / 1.5% | 94% | 5.0 | ~6.5 mo | **+$14,508** | **$605** |
+| **Audacity Ability Challenge** (bot + VPS) | 2.5 / 1.5% | 75% | 5.7 | ~6.5 mo | **+$10,534** | **$439** |
+| FundedNext Stellar 2-Step (+ EA/VPS add-ons) | 2.5 / 1.5% | 62% | 4.6 | ~5.5 mo | +$10,130 | $422 |
+| The Trading Pit Prime 2-Phase | 2.5 / 1.5% | 62% | 5.2 | ~6.5 mo | +$9,810 | $409 |
+| FTMO 2-Step | 2.5 / 1.5% | 61% | 5.2 | ~6.5 mo | +$9,700 | $404 |
+| FXIFY 2-Phase Classic (VPS not confirmed) | 2.5 / 1.5% | 64% | 5.3 | ~10.5 mo | +$9,013 | $376 |
+| Blue Guardian 2 Step Standard | 2 / 1.5% | 62% | 5.2 | ~6.5 mo | +$7,749 | $323 |
+| The Trading Pit Prime 1-Phase | 1.5 / 1.5% | 75% | 6.1 | ~7.5 mo | +$7,258 | $302 |
+| FXIFY 2-Phase Pro / Blue Guardian 2 Step Nano | | | | | +$6,805 / +$6,025 | $284 / $251 |
+| FundedNext 1-Step / Blue Guardian 1 Step Standard / 1 Step Nano | | | | | +$3,748 / +$3,038 / +$1,437 | $156 / $127 / $60 |
+
+- **The decision:** the best bot-on-a-VPS program is Audacity's (positive in 2016-19 too), but it
+  does NOT match FLEX (needs 80% of FLEX's 2020-24 net; it has 73%).
+- **Quiet years bought 2016-19:** everything $45-62 a month (FLEX $59, Audacity $62). Bought
+  2006-15: FLEX $436, Audacity $308, FundedNext $301, FTMO $276.
+- **Why FLEX stays ahead:** a 12% loss limit against a 12% target, 3% a day, no minimum days, so
+  2.5% a trade passes 94% of the time; the two-steps pass ~62% at the same risk.
+- **Trailing and tight one-steps lose** (6% trailing limits, 50% consistency): $60-302 a month.
+- **Not modelled:** Blue Guardian's and Audacity's 2-minute minimum hold (12% of the trades close
+  within 2 minutes), news windows, the FundedNext add-on price, the VPS (~$10-20 a month).
+
 ## ONCE-A-DAY PENDING ORDERS (2026-12-02) — the gold trade without a program: still real, but 10-50x slower; it needs something watching the price all day
 
 The user: "why do i need an mt5 bot, i cant be running it all the time on my system. theres got to

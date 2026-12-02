@@ -79,6 +79,18 @@ for accounts bought 2020 - Jun 2024 at that choice, provided its net is positive
 purchases too. It MATCHES the FLEX route if its 2020-24 net is at least 80% of FLEX's and its
 2016-19 net at least FLEX's.
 
+RESULT (docs/WHAT_WORKS.md, "WHICH PROP FIRM FOR A BOT"): the best for a bot on a rented server is
+AUDACITY CAPITAL's Ability Challenge (2.5% / 1.5%), but it does NOT match the FLEX route.
+  - Per $100K bought 2020 - Jun 2024, 24 months: FundingPips FLEX (home machine only) 94% pass in
+    5.0 months, +$14,508 ($605 a month); Audacity 75% in 5.7, +$10,534 ($439); FundedNext 2-Step
+    +$10,130 ($422, plus its EA/VPS add-ons); The Trading Pit 2-Phase +$9,810 ($409); FTMO 2-Step
+    +$9,700 ($404); FXIFY Classic +$9,013 ($376); Blue Guardian 2 Step Standard +$7,749 ($323).
+    The one-steps with trailing or 6% limits trail them all ($60-302 a month).
+  - Bought 2016-19: everything $45-62 a month (FLEX $59, Audacity $62); 2006-15: FLEX $436,
+    Audacity $308, FundedNext $301, FTMO $276.
+  - So a VPS costs ~25-35% of the income per account against FLEX on a machine at home, more than
+    the server's ~$15 a month. Audacity's own pages conflict on EAs and ask for 2-minute holds.
+
     python -m experiments.prop_firms_bots
 """
 from __future__ import annotations

@@ -3747,3 +3747,11 @@ instant").
     So: a program watching all day -- an always-on machine at home for FundingPips / GFT (they ban
     VPS), or a VPS at FTMO / FundedNext. NOT TRIED: several refreshes a day (the far-fill cost alone
     makes it ~3x slower).
+- **2 Dec, later: WHICH PROP FIRM FOR A BOT** (the user: "check those firms now completely").
+  `experiments/prop_firms_bots.py` (rules ed31a7c): 13 programs, challenge + funded with each firm's
+  own rules read 2 Dec 2026 (E8's EA/VPS pages 403; Maven / Apex / Take Profit Trader: no bots;
+  Topstep: bots only from your own device, none on Live; Lux: $500 profit cap a trade). Per $100K
+  bought 2020-24, 24 months: FLEX (home only) $605 a month, AUDACITY Ability Challenge (bot + VPS)
+  $439 = the best for a rented server but NOT matching FLEX (73% of its net), FundedNext 2-Step $422
+  (+ add-ons), The Trading Pit 2-Phase $409, FTMO $404, FXIFY Classic $376, Blue Guardian 2 Step
+  Standard $323. 2016-19 all $45-62. Not modelled: 2-minute holds (BG, Audacity), news windows.

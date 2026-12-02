@@ -1163,6 +1163,12 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   the FLEX route: per $100K bought 2020-24, 24 months: FLEX 1.5% $532 a month,
 │                        #   GOAT 1.25% $252 (72% lost within a year), Premium $239, FundedNext $15.
 │                        #   bench_rows() puts a challenge route's payouts on the same clock
+├── prop_firms_bots.py   # (2026-12-02) WHICH FIRM FOR A BOT (rules ed31a7c): 13 programs (Blue Guardian x4, The
+│                        #   Trading Pit x2, Audacity, FTMO, FundedNext x2, FXIFY x2, FundingPips FLEX) with
+│                        #   their own rules read 2 Dec 2026: challenge via prop_firm._phase, then _funded
+│                        #   (numba): static or carried-trailing limit (3% kept above it), payout cycles, cap,
+│                        #   profitable/traded days, consistency, open-loss limit, refund at payout k. Bot +
+│                        #   VPS best = Audacity ($439 a month per $100K, 2020-24) < FLEX at home ($605)
 ├── round_numbers_lab.py # (2026-12-02) NOTEBOOK 26's object: Lab(cfg) runs the gold trade on 1m (both 1m
 │                        #   folders, START..END) at real and made-up levels with the config's settings;
 │                        #   .summary .equity .by .table .chart .challenge; compare(cfg) = one row per COMPARE
@@ -2118,7 +2124,13 @@ is AWAY from it, fill once a window on the first candle that reaches them, carry
 known at the refresh (which picks the step) and move with a made-up grid; a fill at an open past
 the target is 0R less its cost; a weekend folds into one window; the filters (side, wrapping UTC
 hours, level size); settings refused by name and an arm changing only what it names; the
-daily-limit warning; the notebook states no setting and defines no function. 9 mutants, all caught. **1598 passed, 9 skipped** (2 Dec, later: + notebook 26's 13). **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
+daily-limit warning; the notebook states no setting and defines no function. 9 mutants, all caught.
+
+WHICH FIRM FOR A BOT (`test_prop_firms_bots.py`, 2 Dec): a payout once a cycle with no trade open and
+at least $100, with profitable or traded days and consistency; a static limit never moves, a trailing
+one is carried and 3% stays above it; a cap leaves the rest; an open loss past the limit breaches; a
+failed challenge costs the fee; the refund only with the payout that earns it; risk caps and open-loss
+limits bound the risks tried; the decision as fixed. 10 mutants, all caught. **1598 passed, 9 skipped** (2 Dec, later: + notebook 26's 13). **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
 
 ## 12. Known limitations / honest caveats
 
