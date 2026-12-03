@@ -521,20 +521,20 @@ class Lab:
 
     def figure(self, cfg=None, trade=None, **overrides):
         """The market view's chart (quant.research.market_view: candles at TF, trendlines / gaps /
-        zones from LINE_TFS / FVG_TFS / SR_TFS, the news strip, the menus, rewind) on this gold,
-        with every trade in the window -- entry, stop, target, exit -- and the round levels the
-        trade uses. `cfg` = the config to read the chart settings from (the notebook passes the
-        reloaded module, so a changed §8 counts without rebuilding the lab); `trade` = a number
-        from .table() to centre on. `overrides` go to pattern_figure."""
+        zones from LINE_TFS / FVG_TFS / SR_TFS, chart patterns, the news strip, the menus, rewind)
+        on this gold, with every trade in the window -- entry, stop, target, exit -- and the round
+        levels the trade uses. Every layer that is off is not computed at all, and
+        ONLY_PRICE_AND_TRADES switches them all off (chart_settings). Past MAX_CANDLES candles the
+        chart draws merged ones and brings back every candle as you zoom in (quant.viz.lod).
+        `cfg` = the config to read the chart settings from (the notebook passes the reloaded
+        module, so a changed §8 counts without rebuilding the lab); `trade` = a number from
+        .table() to centre on. `overrides` go to pattern_figure."""
         from quant.data.timeframe import tf_minutes
+        from quant.viz.lod import lod_candles
         import importlib
         MV = importlib.import_module("quant.research.market_view")   # the package exports a
         # function of the same name, so `from quant.research import market_view` is not the module
-        c = _ns(cfg if cfg is not None else self.cfg)
-        missing = [k for k in CHART_NAMES if not hasattr(c, k)]
-        if missing:
-            raise KeyError(f"the config has no {', '.join(missing)} -- §8 of notebooks/nb26_config.py "
-                           "lists them")
+        c = chart_settings(cfg if cfg is not None else self.cfg)
         MV._check(c)
         start, end = self.window(c, trade)
         warm = int(c.TF_WARMUP_BARS)
@@ -562,7 +562,8 @@ class Lab:
         x = self.round[(self.round["time"] >= start) & (self.round["time"] < end)]
         tr = chart_trades(x, self.df["open_time"])
         won = int((x["r"] > 0).sum())
-        kw = dict(trades=tr if len(tr) else None, trade_tp_rr=self.s["TARGET"] / self.s["STOP"],
+        kw = dict(trades=tr if len(tr) and c.TRADES else None,
+                  trade_tp_rr=self.s["TARGET"] / self.s["STOP"],
                   start_visible=MV.open_with(c) + ("trades",),
                   title=(f"Gold {c.TF}  ·  {start:%d %b} - {end:%d %b %Y} UTC  ·  {len(x)} trades "
                          f"({won} won, {len(x) - won} lost, {x['net'].sum():+.2f}R after costs)"))
@@ -570,7 +571,7 @@ class Lab:
         fig = view.figure(**kw)
         if c.SHOW_ROUND_LEVELS or c.SHOW_MADE_UP_LEVELS:
             self._levels(fig, df[df["open_time"] >= start], x, start, end, c)
-        return fig
+        return lod_candles(fig, int(c.MAX_CANDLES))
 
     def _levels(self, fig, d, x, start, end, c):
         """The round levels in the window's price range (the smallest step >= SPACING x the day's
@@ -611,6 +612,44 @@ def _ns(cfg):
     """A config module as it is, a dict as attributes (the market view reads settings by name)."""
     import types
     return types.SimpleNamespace(**cfg) if isinstance(cfg, dict) else cfg
+
+
+# §8 settings added on 3 Dec 2026 (the user: "modular so i should be able to just toggle price
+# chart and trade artifacts for fastest, long data-range viewing"). Optional, with these defaults,
+# so a config written before them -- or an editor tab saved over them -- still opens the chart.
+CHART_DEFAULTS = dict(ONLY_PRICE_AND_TRADES=False, TRADES=True, MAX_CANDLES=6000,
+                      CHART_PATTERNS=None)
+# what ONLY_PRICE_AND_TRADES switches off: every layer that costs time to compute or to draw
+_PRICE_AND_TRADES = dict(SHOW_TRENDLINES=False, FVG_DRAW=False, SHOW_SR_ZONES=False, NEWS=None,
+                         CHART_PATTERNS=None, CANDLE_PATTERNS=None, PERIOD_LEVELS=(),
+                         SESSIONS=None, REWIND=False, OPEN_WITH={})
+
+
+def chart_settings(cfg):
+    """The chart's settings as the figure uses them. Missing §8 names are refused by name; the
+    optional ones take CHART_DEFAULTS. ONLY_PRICE_AND_TRADES switches every layer off. A layer's
+    list that leaves out the chart's own TF gets it added: the market view always computes that
+    layer, and OPEN_WITH decides whether it shows at open, so ("1h", "4h") on a 5m chart means
+    what it says instead of being refused."""
+    import types
+    from quant.research.market_view import FEATURES
+    d = dict(cfg) if isinstance(cfg, dict) else {k: getattr(cfg, k) for k in dir(cfg) if k.isupper()}
+    missing = [k for k in CHART_NAMES if k not in d]
+    if missing:
+        raise KeyError(f"the config has no {', '.join(missing)} -- §8 of notebooks/nb26_config.py "
+                       "lists them")
+    for k, v in CHART_DEFAULTS.items():
+        d.setdefault(k, v)
+    if d["ONLY_PRICE_AND_TRADES"]:
+        d.update(_PRICE_AND_TRADES)
+    else:
+        for on, key, _ in FEATURES:
+            tfs = tuple(d.get(key) or ())
+            if d.get(on, True) and d["TF"] not in tfs:
+                d[key] = (d["TF"],) + tfs
+    if not isinstance(d["MAX_CANDLES"], int) or d["MAX_CANDLES"] < 100:
+        raise ValueError(f"MAX_CANDLES: a whole number from 100, got {d['MAX_CANDLES']!r}")
+    return types.SimpleNamespace(**d)
 
 
 def chart_trades(x: pd.DataFrame, t_open: pd.Series) -> pd.DataFrame:

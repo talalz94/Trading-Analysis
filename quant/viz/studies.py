@@ -2021,6 +2021,11 @@ def pattern_figure(df, *, patterns=None, time_col: str = "t", title=None, height
                 [dict(buttons=tf_buttons, x=0.0, xanchor="left", **menu),
                  dict(buttons=_fam_buttons(), x=0.155, xanchor="left", **menu),
                  dict(buttons=_inst_buttons(None), x=0.40, xanchor="left", **menu)])
+        # A chart with trades but no pattern or line to pick (notebook 26 with only price and
+        # trades) still needs these three menus to EXIST -- the trade menus are addressed as
+        # updatemenus[3] / [4] -- but not to show three dropdowns that list nothing
+        for _m in _cas:
+            _m["visible"] = bool(picker)
         menus += _cas
 
         if trade_picker:

@@ -347,6 +347,18 @@ quant/
 │   └── fast.py          #   array-native stats for sweeps (no DataFrame build) + equity_stats use
 ├── viz/
 │   ├── export.py        #   open_in_browser(fig), heikin_ashi_candles(df) — keeps notebooks helper-free
+│   │                    #     plotly.js is SHARED (3 Dec 2026): plotlyjs_bundle() writes it ONCE per folder as
+│   │                    #     plotly-<version>.min.js and each chart references it; the page is written once,
+│   │                    #     scripts included. Every ~5 MB write costs ~4 s on this PC (the antivirus reads
+│   │                    #     it) and a chart wrote twice: 21 s to open a 20-day chart. plotlyjs="inline" =
+│   │                    #     the old self-contained file. A figure with meta.lod gets LOD_JS by itself
+│   ├── lod.py           #   FAST CANDLES (3 Dec 2026): lod_candles(fig, max_candles) keeps the candlestick
+│   │                    #     trace <= max (merged: first open, highest high, lowest low, last close) and
+│   │                    #     stores every candle in layout.meta.lod; LOD_JS redraws on each zoom/pan the
+│   │                    #     candles on screen + one span either side, merged only as far as needed (every
+│   │                    #     candle when <= max are on screen), and fits the price axis to them unless the
+│   │                    #     user set it (a box zoom). Under max = untouched. JS tested in node (busy flag,
+│   │                    #     price-axis-only events ignored)
 │   ├── responsive.py    #   ResearchChart / price_chart / equity_chart (plotly-resampler; millions of pts)
 │   ├── charts.py        #   static price+trades, equity+drawdown (HTML-export safe)
 │   ├── asof.py          #   REWIND — AS_OF_JS, injected by open_in_browser(extra_js=). Arm the
@@ -1186,6 +1198,18 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   real (beats made-up in 2006-15, 2016-24, 2024-26) but 10-50x slower: 3-4 trades a
 │                        #   month, $0.49 plain fills; FLEX at 1.25% takes years. A program watching all day
 │                        #   is needed (home machine for FundingPips / GFT, a VPS at FTMO / FundedNext)
+│                        #   THE CHART (3 Dec 2026): chart_settings(cfg) = §8 with CHART_DEFAULTS for the
+│                        #   switches (ONLY_PRICE_AND_TRADES, TRADES, MAX_CANDLES 6000, CHART_PATTERNS):
+│                        #   only-price-and-trades turns every layer off (nothing computed); a layer list
+│                        #   without the chart TF gets it added (MarketView computes it anyway; OPEN_WITH
+│                        #   shows it) instead of refusing; .figure() ends with lod_candles. 20 days of 5m:
+│                        #   16 s all layers (lines 3.7 s, FVGs 2.1, zones 0.9, news 1.5 alone), 0.8 s
+│                        #   price + trades; 90 days 5m / 2 years 1h price + trades ~2 s
+├── prop_pathways.py     # (2026-12-03) NOTEBOOK 27: the prop-firm routes for the gold trade, best first --
+│                        #   one row per program at the risk its study chose on 2006-15 (bots: the verdict's;
+│                        #   instant: prop_instant.verdict's), for accounts bought in ERA, filtered by where
+│                        #   the program may run (home / server), TOP rows. Reads experiments/results/
+│                        #   prop_firm/*.csv (RERUN = both studies again). Nothing new: a view of 2 studies
 ├── round_numbers_eth.py # (2026-12-02) the gold trade on Binance ETH 5m 2019-26 (rules ba7b83e): the run
 │                        #   past is REAL (+0.117R over made-up, t 4.7, 7 of 8 years) but NOT a trade on 5m
 │                        #   (worst reading -0.067R; the reading decides ~10% of ETH's trades, gold's
@@ -1393,7 +1417,10 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 ├── ema_mtf.py · session_timing.py · exit_design.py   # worked examples (each with a description)
 └── README.md
 scenarios/presets/       # tuned, named, versioned scenario configs (JSON; git-tracked, reloadable)
-notebooks/               # 26_gold_round_numbers + nb26_config.py (2026-12-02) = THE GOLD ROUND-NUMBER TRADE to
+notebooks/               # 27_prop_firm_pathways + nb27_config.py (2026-12-03) = the PROP-FIRM ROUTES table
+                         #   (experiments/prop_pathways.py): FLEX at home $605/month per $100K (2020-24),
+                         #   Audacity on a server $439 ...; ERA / RUNS_ON / TOP / SHOW_INSTANT / RERUN
+                         # 26_gold_round_numbers + nb26_config.py (2026-12-02) = THE GOLD ROUND-NUMBER TRADE to
                          #   study and improve (the user asked for it): summary vs made-up levels, total R,
                          #   by year/hour/level, the latest trades, any trade on its 1m chart (lab.chart(i)),
                          #   the challenge at RISK, COMPARE arms (speed vs as set). ORDERS = "bot" (every
@@ -1403,6 +1430,9 @@ notebooks/               # 26_gold_round_numbers + nb26_config.py (2026-12-02) =
                          #   timeframe -- nothing fetched) + the trades (chart_trades: the backtest
                          #   columns pattern_figure draws) + the round levels; §8 of nb26_config.py
                          #   experiments/round_numbers_lab.py; the bot's trades EQUAL the 1m study's (tested)
+                         #   §8 SWITCHES (3 Dec 2026, appended): ONLY_PRICE_AND_TRADES / TRADES /
+                         #   CHART_PATTERNS / MAX_CANDLES -- optional (defaults in the lab), so a stale
+                         #   editor tab cannot break the chart
                          # 25_break_retest + nb25_config.py (2026-11-16) = "enter only at the breakout's
                          #   stop" on 1m (experiments/break_retest.py); tables only, RERUN = False reads
                          #   the saved grids (the config's costs count only with RERUN = True)
@@ -2083,6 +2113,25 @@ THE RE-ASK (`test_alerts_news.py`, 2 Dec):
   sources it names (the feed's failure stays as it was), and does nothing past the latest.
 
 10 mutants, all caught.
+
+THE CHART, 3 DEC (`test_trendline_sim.py`, `test_viz_lod.py`, `test_round_numbers_lab.py`):
+- picking winners, losers, longs or shorts shows ONLY those trades, each with its own four traces,
+  the overview folded into the legend, and the list beside it names the same trades (the old
+  behaviour put back fails it);
+- fast candles: merged candles take the first open, the extremes and the last close; a window under
+  the cap is left untouched; every candle stays in meta beside any other meta key; the redraw script,
+  run in node on a stand-in chart, draws every candle when few are on screen, merges the whole window
+  down to the cap, pads one span either side, fits the price axis unless a box zoom set it, ignores a
+  change to the price axis alone and never redraws twice at once;
+- plotly.js is written once per folder and shared ("inline" keeps the old self-contained file);
+- notebook 26's switches have defaults when absent; ONLY_PRICE_AND_TRADES over 60 days of 5m draws no
+  layer, merged candles and every trade, with every candle kept for zooming; TRADES=False draws no
+  trade; a layer list without the chart's TF gets it instead of refusing.
+
+NOTEBOOK 27 (`test_prop_pathways.py`): the routes are the two studies' own numbers (FLEX at home $605,
+Audacity on a server $439, GOAT 1.25% $252 with 72% lost in a year), the instant risks equal
+prop_instant.verdict's, the filters keep what they say, a bad setting is refused by name, and the
+notebook states no setting and defines no function.
 
 NEWS EFFECTS (`test_news_effects.py`, 30 Nov):
 - the base is the close of the 5m candle ending at the release (a minute off the grid rounds

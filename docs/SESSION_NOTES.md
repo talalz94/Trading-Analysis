@@ -3785,3 +3785,22 @@ instant").
     10 mutants. Live behaviour changes only when the feed fails at a release.
   - The news + technicals study was started as its own session; it stopped at once on the
     account's weekly usage limit (resets 4 Dec, 21:00 Pakistan time) and has done nothing yet.
+- **3 Dec: NOTEBOOK 26'S CHART, FAST AND MODULAR + NOTEBOOK 27** (the user: "winning and loosing
+  trades werent clearly getting filtered"; "a fast, responsive chart that is quick to load ...
+  modular so i should be able to just toggle price chart and trade artifacts for fastest, long
+  data-range viewing"; "show me the notebook ... with the best strategies/pathways listed").
+  - The group menu (longs / shorts / winners / losers) now shows only that group's trades; before it
+    showed all of them again and only refilled the list beside it (quant/viz/studies.py).
+  - Where the time went, 20 days of 5m with every layer: 16 s to build, 21 s to WRITE. Writing any
+    ~5 MB file costs ~4 s on this PC (the antivirus reads it), plotly.js is 4.6 MB of each chart, and
+    open_in_browser wrote the file twice. Now plotly.js is written once per folder and shared
+    (plotly-<version>.min.js beside the charts) and the page is written once.
+  - Layers alone on that window: trendlines 3.7 s, FVGs 2.1, S/R zones 0.9, news 1.5, price + trades
+    0.8 (5,760 candles). §8 switches appended to nb26_config.py (optional, defaults in the lab):
+    ONLY_PRICE_AND_TRADES, TRADES, CHART_PATTERNS, MAX_CANDLES (6,000); a layer list without the chart
+    TF gets it added.
+  - FAST CANDLES (quant/viz/lod.py): past MAX_CANDLES the chart draws merged candles and its script
+    redraws the visible stretch on every zoom, every candle once few are on screen, with the price
+    axis fitted to them. 90 days of 5m (25,920 candles) opens as 5,184.
+  - Notebook 27 (27_prop_firm_pathways + nb27_config.py, experiments/prop_pathways.py): the prop-firm
+    routes table from the saved runs, filterable by era and by where the program runs.

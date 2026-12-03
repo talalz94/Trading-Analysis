@@ -88,3 +88,13 @@ SHOW_ROUND_LEVELS = True        # the round levels the trade uses, dotted gold
 SHOW_MADE_UP_LEVELS = False     # the made-up levels it is compared with (in the legend when True)
 REWIND = True                   # click a candle in the browser: everything clips to that moment
 HEIGHT = 900
+
+# ── switches: a layer that is off is not computed at all, so it costs nothing ─────────────────
+ONLY_PRICE_AND_TRADES = False   # True = candles + trades + round levels only: opens in seconds even
+                                #   for months of candles (every layer above is skipped)
+TRADES = True                   # entries, stops, targets, exits and the trade menus
+CHART_PATTERNS = None           # wedges, triangles ... on every LINE_TFS timeframe (SHOW_TRENDLINES
+                                #   on; OPEN_WITH can still hide the lines): None, "all", or names
+                                #   such as ["rising_wedge", "falling_wedge"]
+MAX_CANDLES = 6000              # past this many, merged candles are drawn and every one comes back
+                                #   as you zoom in (a long window stays smooth)

@@ -215,3 +215,46 @@ def test_the_chart_opens_on_its_window_with_its_trades_and_levels():
     lv = [d for d in fig.data if d.name and d.name.startswith("round levels")][0]
     assert set(inside["level"]) <= {y for y in lv.y if y is not None}
     assert any(d.name and d.name.startswith("made-up") and d.visible == "legendonly" for d in fig.data)
+
+
+def test_the_chart_switches_mean_what_they_say_and_have_defaults():
+    base = config()
+    for k in L.CHART_DEFAULTS:                       # a config without the new switches still works
+        base.pop(k, None)
+    s = L.chart_settings(base)
+    assert (s.ONLY_PRICE_AND_TRADES, s.TRADES, s.MAX_CANDLES) == (False, True, 6000)
+    # a layer's list without the chart's own TF gets it, instead of the chart refusing to open
+    s = L.chart_settings(dict(base, TF="5m", LINE_TFS=("1h", "4h")))
+    assert s.LINE_TFS == ("5m", "1h", "4h")
+    s = L.chart_settings(dict(base, ONLY_PRICE_AND_TRADES=True))
+    assert not (s.SHOW_TRENDLINES or s.FVG_DRAW or s.SHOW_SR_ZONES or s.NEWS or s.REWIND
+                or s.CHART_PATTERNS or s.SESSIONS or s.PERIOD_LEVELS)
+    assert s.TRADES and s.SHOW_ROUND_LEVELS                       # price, trades, levels stay
+    with pytest.raises(ValueError, match="MAX_CANDLES"):
+        L.chart_settings(dict(base, MAX_CANDLES=10))
+    with pytest.raises(KeyError, match="TF"):
+        L.chart_settings({k: v for k, v in base.items() if k != "TF"})
+
+
+def test_price_and_trades_only_over_a_long_window_draws_no_layer_and_merged_candles():
+    if not (ROOT / "data" / "xauusd_1m").exists():
+        pytest.skip("needs data/xauusd_1m")
+    cfg = dict(config(), START="2026-06-01", END="2026-11-11", TF="5m", DAYS=60,
+               CHART_END=None, CHART_TRADE=None, ONLY_PRICE_AND_TRADES=True, MAX_CANDLES=6000)
+    lab = L.Lab(cfg)
+    fig = lab.figure(cfg)
+    names = " | ".join(str(d.name) for d in fig.data)
+    for layer in ("trendline", "FVG", "S/R", "news", "Bull", "Bear"):
+        assert layer not in names, layer
+    candles = [d for d in fig.data if d.type == "candlestick"]
+    assert len(candles) == 1 and len(candles[0].x) <= 6000
+    start, end = lab.window(cfg)
+    lod = fig.layout.meta["lod"]
+    shown = lab._tf_frame("5m")
+    shown = shown[(shown["open_time"] >= start) & (shown["open_time"] < end)]
+    assert len(lod["t"]) == len(shown) > 6000                    # every candle is kept for zooming
+    ents = [d for d in fig.data if d.name and "entries" in d.name]
+    inside = lab.round[(lab.round["time"] >= start) & (lab.round["time"] < end)]
+    assert sum(len(d.x) for d in ents) == len(inside) > 0
+    off = lab.figure(dict(cfg, TRADES=False))
+    assert not [d for d in off.data if d.name and ("entries" in d.name or "exits" in d.name)]
