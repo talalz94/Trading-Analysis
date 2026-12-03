@@ -467,6 +467,45 @@ def test_a_stop_that_walked_to_breakeven_says_so(mtf):
     assert "breakeven" in txt
 
 
+def test_picking_winners_losers_longs_or_shorts_shows_only_those_trades(mtf):
+    """Each group button used to show EVERY trade again and only refill the list beside it, so
+    picking "winners" changed nothing on the chart (notebook 26, 3 Dec 2026). Now the chart shows
+    the group's trades alone, each with its own entry / stop / target / exit, and the overview
+    traces fold into the legend."""
+    from quant.viz.studies import pattern_figure
+
+    _, _, D = mtf
+    t = pd.to_datetime(D["t"])
+    spec = [("#1", "long", 100, 200, 100.0, 103.0, 99.0, 3.0),
+            ("#2", "short", 300, 400, 100.0, 98.0, 101.0, 2.0),
+            ("#3", "short", 500, 600, 100.0, 101.0, 101.0, -1.0)]
+    tr = pd.DataFrame([dict(tid=tid, side=sd, entry_time=t.iloc[a], exit_time=t.iloc[b],
+                            entry_price=e, exit_price=x, stop_price=s, qty=1.0, pnl=p,
+                            close_reason="take_profit" if p > 0 else "stop_loss", cause="")
+                       for tid, sd, a, b, e, x, s, p in spec])
+    fig = pattern_figure(D, patterns=[], sr_zones=False, emas=(), trendlines=False,
+                         chart_tf="1m", trades=tr, trade_tp_rr=1.0)
+    own = {tid: [i for i, d in enumerate(fig.data)
+                 if f"<b>{tid}</b>" in str(getattr(d, "hovertemplate", "") or "")
+                 or any(str(x).startswith(f"{tid} ") for x in (getattr(d, "text", None) or ()))]
+           for tid in ("#1", "#2", "#3")}
+    assert all(len(v) == 4 for v in own.values()), own
+    shared = [i for i, d in enumerate(fig.data) if (d.legendgroup or "").startswith("trade")]
+    assert shared
+    btn = {b.label.split("  (")[0]: b for m in fig.layout.updatemenus for b in (m.buttons or ())
+           if b.label.split("  (")[0] in ("longs", "shorts", "winners", "losers")}
+    want = {"winners": {"#1", "#2"}, "losers": {"#3"}, "longs": {"#1"}, "shorts": {"#2", "#3"}}
+    for g, ids in want.items():
+        data, _, ctl = btn[g].args
+        vis = dict(zip(ctl, data["visible"]))
+        for tid, idx in own.items():
+            assert all(vis[i] is (tid in ids) for i in idx), (g, tid, [vis[i] for i in idx])
+        assert all(vis[i] == "legendonly" for i in shared), g
+        rows = [c["label"].split()[0] for c in _layout_patch(btn[g])["updatemenus[4].buttons"]
+                if c["label"].startswith("#")]
+        assert set(rows) == ids, (g, rows)      # the list beside it names the same trades
+
+
 def test_a_per_timeframe_wait_survives_a_whole_run_and_a_preset(mtf):
     """The dict has to reach the kernel through `run_pieces`, and through Preset JSON."""
     import json

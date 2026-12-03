@@ -2077,6 +2077,24 @@ def pattern_figure(df, *, patterns=None, time_col: str = "t", title=None, height
                 out += [_row(*z) for z in rows]
                 return out
 
+            def _group_trades(which):
+                """ONLY this group's trades on the chart: each one's own four traces, the overview
+                traces folded into the legend. Picking "winners" used to show EVERY trade again and
+                only refill the list beside it, so the chart never changed and winners could not be
+                told from losers (notebook 26, 3 Dec 2026)."""
+                v = list(base)
+                for i in owned:
+                    v[i] = False
+                for j, tr in enumerate(fig.data):
+                    g = getattr(tr, "legendgroup", "") or ""
+                    if g.startswith("trade"):
+                        v[j] = "legendonly"
+                for z in trade_picker:
+                    if groups[which](z):
+                        for k in range(TRADE_TRACES):
+                            v[z[2] + k] = True
+                return v
+
             # THE SETUPS THAT DID NOT TRADE, in the same two menus. One toggle picks executed or
             # missed, the list beside it fills with whichever you chose -- rather than a third
             # dropdown, which would crowd the row AND shift `updatemenus[4]`, the index every
@@ -2111,7 +2129,7 @@ def pattern_figure(df, *, patterns=None, time_col: str = "t", title=None, height
                     # it apart from; without one it is noise on every older notebook's chart
                     label=(f"traded · {g}  ({n})" if missed_picker else f"{g}  ({n})"),
                     method="update",
-                    args=_upd({"visible": _all_trades()},
+                    args=_upd({"visible": _group_trades(g)},
                               {"updatemenus[4].buttons": _trade_buttons(g),
                                "updatemenus[4].active": 0})))
             for why in sorted({r.reason for _, r, _ in missed_picker}):
