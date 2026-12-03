@@ -67,7 +67,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1612 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1620 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -2158,7 +2158,7 @@ WHICH FIRM FOR A BOT (`test_prop_firms_bots.py`, 2 Dec): a payout once a cycle w
 at least $100, with profitable or traded days and consistency; a static limit never moves, a trailing
 one is carried and 3% stays above it; a cap leaves the rest; an open loss past the limit breaches; a
 failed challenge costs the fee; the refund only with the payout that earns it; risk caps and open-loss
-limits bound the risks tried; the decision as fixed. 10 mutants, all caught. **1598 passed, 9 skipped** (2 Dec, later: + notebook 26's 13). **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
+limits bound the risks tried; the decision as fixed. 10 mutants, all caught. **1620 passed, 9 skipped** (3 Dec: + the headline re-ask's 8; 32 min). **1598 passed, 9 skipped** (2 Dec, later: + notebook 26's 13). **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
 
 ## 12. Known limitations / honest caveats
 
