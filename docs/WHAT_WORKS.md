@@ -27,6 +27,86 @@
 
 ---
 
+## NEWS + TECHNICALS (2026-12-03) — the alert emails are no better after news and a little worse in the hour BEFORE it (a lead, absent in 2025-26); an alert agreeing with the surprise is a weak lead; the straddle loses on real fills; the first-candle break loses
+
+News together with technical signals, as its own strand. The user's question: do the live alert
+emails' signals behave better or worse around news, and does a surprise pointing the same way
+("in tandem") help?
+- **The code:** `experiments/news_technicals.py`. The survey of the research and of practice is
+  `docs/NEWS_TECHNICALS.md`.
+- **Committed first:** the rules were committed before any measurement (6eea07a).
+
+- **The alerts:** every technical alert the live config sends, replayed on gold, USD/JPY and BTC,
+  2019-01 to 2026-11. That is 39,949 alerts: strict trendline breaks on 1m-4h, early breaks, and
+  wedge / triangle breakouts.
+- **The score:** a race from the alert's close, 1 ATR its way before 1 ATR against. A coin flip
+  wins 50%.
+- **The comparison:** alerts in the hour AFTER (or BEFORE) a high or critical release, against the
+  SAME alerts at the same New York time of day on quiet days.
+
+**1. Better or worse around news?** 2019-25, train / forward:
+
+| alerts | after news | quiet, same clock | before news | quiet, same clock |
+|---|---|---|---|---|
+| 1m breaks | 49.9 / 49.0% (395 / 400) | 50.5 / 49.5% | **45.8 / 47.3%** (334 / 336) | 51.6 / 51.3% |
+| 5m breaks | 52.8 / 46.2% (144 / 93) | 46.4 / 53.9% | 44.3 / 52.3% (70 / 44) | 44.7 / 49.9% |
+| early breaks of 5m lines on 1m | 50.0 / 62.5% | 50.2 / 44.0% | 37.5 / 63.6% | 51.7 / 49.2% |
+
+- 15m, 1h/4h, early breaks of 15m-4h lines and the wedges / triangles have too few quiet alerts
+  at the same clock time to compare.
+- **Better after news: no.**
+- **Worse BEFORE news: 1m breaks win 4-6 points less in both halves (p = 0.005).** It is a
+  **LEAD**, not a pass:
+  - 1 of 14 cells, and only 2 negative in both halves where chance gives 3.5;
+  - in 2025-26 the gap is 0.0 (234 alerts).
+- **After costs nothing pays, near news or not.** The 1m alerts lose 0.3-0.5R a trade.
+
+**2. In tandem with the surprise?** Releases with \|z\| >= 1:
+- **1m alerts that agree with the surprise win 57.8 / 62.2%** (45 / 45), against 46.7 / 50.0% for
+  those that disagree (30 / 30), so positive in both halves. But it is not a pass:
+  - p = 0.08 against the alerts that disagree;
+  - against the surprise alone (the same race, the same delay, after other surprises: 53.3 /
+    54.2%) it is only 5-8 points better (p = 0.17);
+  - after costs it still loses 0.04-0.09R a trade.
+- The 5m-4h alerts: nothing.
+- **FAIL; a lead to watch live.**
+
+**3. Do the alerts beat random timing at all?** Against the same race at the same clock time on
+random quiet days:
+- 1m breaks −0.4 points, 5m breaks +0.4;
+- 15m breaks +5.1, early breaks of 15m-4h lines +5.2;
+- wedges / triangles +2.5.
+
+**4. The straddle**: pending orders either side, placed one minute before every US high / critical
+release, on gold's REAL bid and ask ticks, 2015-26.
+- **0 of 8 cells pass.**
+  - ±0.03 of a day's range, out after 1 or 5 minutes: −0.14 to −0.34R a fill.
+  - The hour-before range: −0.01 to −0.11R.
+- **The same straddle on 1m candles, filled exactly at the level, looks good:** +0.27R on gold's
+  critical releases, +0.63R on USD/JPY's.
+- **That is an illusion of perfect fills.** In the first seconds the spread is about $1.31 and price
+  jumps past the order.
+- **Half the tight straddles filled in the minute BEFORE the number**, then were stopped out both
+  ways.
+- **And prop firms ban trading in those minutes anyway.** FTMO's funded accounts allow no trade 2
+  minutes either side of a release.
+
+**5. The first candle's break** (a stop order at the high and the low of the first 5 or 15 minutes
+after a release, 1R target):
+- **0 of 12 cells**: every one loses in train (−0.03 to −0.19R) and is about zero or negative
+  forward.
+
+**Rule 1, gold shuffled within each day:** On gold's candles shuffled within each day (2 seeds), no cell passes (0 better, 0 worse, 0 in tandem). The largest gap is 1.5-1.6 points, against 5.9 on the real candles; the 1m before-news cell is −0.8 / −1.3 points shuffled against −5.9 real. The screen does not manufacture passes, so the verdicts stand.
+
+**VERDICT:**
+- News does not make the alert emails more reliable.
+- Breaks in the hour before a release are a little LESS reliable (a lead that 2025-26 did not
+  repeat).
+- An alert agreeing with the surprise is a weak lead.
+- No news trade or news + technicals trade passed; the gold round-number trade stays the best
+  strategy.
+- The live record of the sent alerts can be scored with `experiments/news_technicals_live.py`.
+
 ## WHICH PROP FIRM FOR A BOT (2026-12-02) — on a rented server, Audacity Capital is the best fit, at about three quarters of what FundingPips FLEX pays with the bot on a machine at home
 
 The user: "have we tested all major reliable prop firms?" ... "check those firms now completely".

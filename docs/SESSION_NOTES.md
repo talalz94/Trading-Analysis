@@ -3785,6 +3785,40 @@ instant").
     10 mutants. Live behaviour changes only when the feed fails at a release.
   - The news + technicals study was started as its own session; it stopped at once on the
     account's weekly usage limit (resets 4 Dec, 21:00 Pakistan time) and has done nothing yet.
+- **3 Dec: NEWS + TECHNICALS** (the main session's brief: news together with technicals as its own
+  strand, and the user's question: do the alert emails' signals behave better or worse around
+  news, and does a surprise pointing the same way help?).
+  - Survey: `docs/NEWS_TECHNICALS.md`.
+    - About 40 sources verified by web search and graded A-D.
+    - Verdict per idea, cross-checked against WHAT_WORKS.
+    - The research helpers died on the usage limit, so the source checks were done by hand.
+  - `experiments/news_technicals.py`: the rules in the docstring, committed BEFORE any
+    measurement in 6eea07a. 25 tests; 33 mutants, 32 caught, 1 equivalent.
+    - T1: every technical alert the live config sends, replayed on gold / USD/JPY / BTC 2019-26
+      (39,949 alerts). The race is 1 ATR each way. Alerts after / before high+ news are compared
+      with the same alerts at the same NY clock time on quiet days.
+    - T2: the straddle on gold's real ticks (all 2,232 US high+ release hours 2015-26 are now in
+      data/xauusd_ticks; 2,175 of 2,179 whole).
+    - T3: the first 5/15-minute candle's break.
+  - **Results:**
+    - better after news: no;
+    - worse BEFORE news: 1m breaks win 4-6 points less, both halves, p 0.005. A LEAD: 1 of 14
+      cells, and 0.0 in 2025-26;
+    - in tandem: 1m alerts agreeing win ~60% vs ~48% (p 0.08), only +5-8 over the surprise alone.
+      A lead;
+    - straddle: 0 of 8 cells. Real fills −0.01 to −0.34R, while 1m candles filled at the level
+      showed +0.27R gold / +0.63R USD/JPY: the candle test is an ILLUSION at news;
+    - first candle: 0 of 12.
+  - **Gotchas:**
+    - the same-clock quiet matching leaves the coarse families (15m+, early 15m-4h, patterns)
+      untestable: too few quiet alerts at the same New York time;
+    - tight straddles fill in the minute BEFORE the number about half the time;
+    - a quiet 5 minutes is so narrow that a placebo's cost in R is huge (T3's placebo).
+  - **Live forward check** (`experiments/news_technicals_live.py`, read-only):
+    - on the server: `.venv/bin/python -m experiments.news_technicals_live copy`;
+    - download ~/alerts_copy.db;
+    - on the PC: `python -m experiments.news_technicals_live score --db <file>`.
+    - Not run yet.
 - **3 Dec: NOTEBOOK 26'S CHART, FAST AND MODULAR + NOTEBOOK 27** (the user: "winning and loosing
   trades werent clearly getting filtered"; "a fast, responsive chart that is quick to load ...
   modular so i should be able to just toggle price chart and trade artifacts for fastest, long

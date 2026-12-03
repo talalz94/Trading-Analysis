@@ -67,7 +67,7 @@ external backup). Everything lives in `quant/` + `experiments/`.
   not needed for data — the public API is used).
 - **Not committed (git-ignored):** `.env`, `data/` (parquet cache), `**/reports/`,
   `**/experiments/results/`, `__pycache__`, notebooks' checkpoints.
-- **Tests:** `python -m pytest tests/` → **1620 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
+- **Tests:** `python -m pytest tests/` → **1657 passing** (9 skipped: the FVG rows of the Exness sweep). Keep them green.
 
 ## 3. Architecture & data flow
 
@@ -1244,6 +1244,26 @@ experiments/             # INFERENCE layer — find best settings for an idea (S
 │                        #   REAL EXIT IS A LOOKAHEAD on the result. strategy_trades(window) is the
 │                        #   loader of every saved trade set, with `side` (the run past's side +1 is a
 │                        #   SHORT); filter_table(filters=) judges any filter dict
+├── news_technicals.py   # (2026-12-03) NEWS + TECHNICALS (survey: docs/NEWS_TECHNICALS.md; rules 6eea07a,
+│                        #   BEFORE any measurement). T1 = every technical alert the live config sends
+│                        #   (strict breaks 1m-4h, early breaks, wedge/triangle breakouts; settings held
+│                        #   equal to alerts_config_trendlines.py by a test) replayed on gold/USDJPY/BTC
+│                        #   2019-26 (39,949), tagged AFTER/BEFORE high+ news, QUIET, and SAME/OPPOSITE
+│                        #   the surprise; RACE = 1 ATR each way; against the same alerts at the same NY
+│                        #   clock on quiet days (expectation()), a release-moment bootstrap
+│                        #   (cluster_boot), the clock metronome and a NEWS METRONOME (the same race after
+│                        #   other surprises). _walk = ONE numba walker for every trade (MT5 candle path,
+│                        #   an open past a level fills there, OCO entries). T2 = the STRADDLE on gold's
+│                        #   real ticks (_tick_trade: a buy on the ask, a sell on the bid, the stop from the
+│                        #   next tick); T3 = the first 5/15-min candle's break vs quiet days. RESULT: not
+│                        #   better after news; 1m breaks in the hour BEFORE news win 4-6 points less
+│                        #   (LEAD, 0 in 2025-26); tandem 1m ~60% vs ~48% (p 0.08, lead); straddle FAIL
+│                        #   on real fills (1m candles at the level said +0.27R: an illusion); T3 FAIL.
+│                        #   THE SAME-CLOCK QUIET MATCH leaves 15m+ / early 15m-4h / patterns untestable
+│                        #   `t1-market NAME` / `t1-shuffled SEED` run one market / rule 1's seed apart
+├── news_technicals_live.py # the read-only forward check on the server's SENT alerts: `copy` there
+│                        #   (SQLite backup API, the monitor keeps running), `score --db FILE` here
+│                        #   (fetches 1m, tags with data/news, scores as T1). Never opens it writable
 ├── money_flow_test.py   # (2026-11-30) THE MONEY FLOW MAP'S IDEA (the user's app, Desktop/Talal/Money Flow
 │                        #   Map) as a bias and a filter: its z (1H = the last hour over the robust RMS of
 │                        #   the same New York hour +-30 min on 20 comparable days; TODAY = since the 17:00
@@ -2133,6 +2153,25 @@ Audacity on a server $439, GOAT 1.25% $252 with 72% lost in a year), the instant
 prop_instant.verdict's, the filters keep what they say, a bad setting is refused by name, and the
 notebook states no setting and defines no function.
 
+NEWS + TECHNICALS (`test_news_technicals.py`, 3 Dec):
+- one walker for every trade: the MT5 candle path, an open past a level filling there, the first
+  pending order cancelling the other, a whipsaw when both levels sit in one candle, a race starting
+  after the signal candle;
+- the replay's settings ARE the live config's, and the 21 Oct gold 1m break the monitor sent is
+  replayed at 18:51;
+- AFTER is [t - 60, t), BEFORE [t, t + 60], QUIET no medium+ within 2 h; the lead release is the
+  highest level, then the latest; the surprise is signed per market;
+- the controls are quiet alerts of the same side and half at the same New York clock: 30 minutes,
+  then 60, across midnight and the clock change;
+- the bootstrap resamples releases; Q1 needs both halves; Q2 needs the surprise alone beaten in both;
+- costs are doubled after news; the metronome only later and on quiet days;
+- ticks fill a buy on the ask and a sell on the bid, the stop from the next tick, the minute before
+  the release on its candle; only whole tick hours are used;
+- the first candle's break, and its placebo on quiet days;
+- the live record is read without changing the database.
+
+33 mutants: 32 caught, 1 equivalent.
+
 NEWS EFFECTS (`test_news_effects.py`, 30 Nov):
 - the base is the close of the 5m candle ending at the release (a minute off the grid rounds
   down), the move is in daily ranges, a missing candle is no move;
@@ -2207,7 +2246,7 @@ WHICH FIRM FOR A BOT (`test_prop_firms_bots.py`, 2 Dec): a payout once a cycle w
 at least $100, with profitable or traded days and consistency; a static limit never moves, a trailing
 one is carried and 3% stays above it; a cap leaves the rest; an open loss past the limit breaches; a
 failed challenge costs the fee; the refund only with the payout that earns it; risk caps and open-loss
-limits bound the risks tried; the decision as fixed. 10 mutants, all caught. **1620 passed, 9 skipped** (3 Dec: + the headline re-ask's 8; 32 min). **1598 passed, 9 skipped** (2 Dec, later: + notebook 26's 13). **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
+limits bound the risks tried; the decision as fixed. 10 mutants, all caught. **1657 passed, 9 skipped** (4 Dec: + news + technicals 25, the chart's and notebook 27's 12; 21 min). **1620 passed, 9 skipped** (3 Dec: + the headline re-ask's 8; 32 min). **1598 passed, 9 skipped** (2 Dec, later: + notebook 26's 13). **1585 passed, 9 skipped** (2 Dec: + factory 4, instant 12, ETH 3).
 
 ## 12. Known limitations / honest caveats
 

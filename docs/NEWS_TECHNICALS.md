@@ -315,18 +315,18 @@ What the pages promise, and what this repo already knows.
 | Surprise indices as filters | C-D, mostly against | weekly score FAIL | **no** |
 | Event volatility (options) | B-C | needs options | **not testable** |
 | Round-number cascades | A (Osler) | PASS (gold, out of sample) | **yes, with or without news** |
-| Technical signals better after news (news breaks continue) | B (Chan, Evans 2011, LeBaron) | **Part B, T1** | see Part B |
-| Technical signal + surprise "in tandem" | none found | **Part B, T1 Q2** | see Part B |
-| News straddle (OCO) / pre-news range breakout | D, with known execution problems | **Part B, T2** on real ticks | see Part B |
-| First-candle break after the release | D (C for opening ranges) | **Part B, T3** | see Part B |
+| Technical signals better after news (news breaks continue) | B (Chan, Evans 2011, LeBaron) | **Part B, T1**: no; worse in the hour BEFORE (a lead) | **no** |
+| Technical signal + surprise "in tandem" | none found | **Part B, T1 Q2**: 1m alerts ~60% vs ~48%, p = 0.08 | **no** (a lead) |
+| News straddle (OCO) / pre-news range breakout | D, with known execution problems | **Part B, T2** on real ticks: −0.01 to −0.34R a fill | **no** |
+| First-candle break after the release | D (C for opening ranges) | **Part B, T3**: 0 of 12 cells | **no** |
 | Headline NLP | C, decaying | live alerts only, too short | **not testable yet** |
 
 ---
 
 ## Part B — the tests (`experiments/news_technicals.py`)
 
-The rules, the pass/fail tests and the nulls were committed before any of it was measured. The
-full text is the module's docstring. In short:
+The rules, the pass/fail tests and the nulls were committed in **6eea07a**, before any of it was
+measured. The full text is the module's docstring. In short:
 - **T1 — the alerts around news (the user's question).**
   - The signals: every technical alert the live config sends, replayed on gold, USD/JPY and BTC,
     2019-2026: strict trendline breaks on 1m-4h, early breaks, wedge / triangle breakouts.
@@ -347,4 +347,103 @@ full text is the module's docstring. In short:
     target.
   - The placebo: the same at the same clock time on quiet days.
 
-*Results: added when the run is complete.*
+### Results (run 3 Dec 2026; tables in experiments/results/news_technicals/)
+
+**The data:**
+- 39,949 alerts replayed: 26,439 in MAIN (2019-01 → 2025-04) and 13,510 in LATER (2025-05 → 2026-11).
+- A race won by chance wins 50%.
+- The quiet comparison is the same alerts (market, family, timeframe, direction) at the same New
+  York time of day on quiet days.
+
+**T1 Q1 — better or worse around news?** MAIN, race win rate, train / forward (alerts with
+same-clock quiet controls):
+
+| alerts | after news | quiet, same clock | before news | quiet, same clock |
+|---|---|---|---|---|
+| 1m trendline breaks (S2) | 49.9 / 49.0% (395 / 400) | 50.5 / 49.5% | **45.8 / 47.3%** (334 / 336) | 51.6 / 51.3% |
+| 5m trendline breaks (S1) | 52.8 / 46.2% (144 / 93) | 46.4 / 53.9% | 44.3 / 52.3% (70 / 44) | 44.7 / 49.9% |
+| early breaks of 5m lines on 1m (S4) | 50.0 / 62.5% (68 / 24) | 50.2 / 44.0% | 37.5 / 63.6% (32 / 11) | 51.7 / 49.2% |
+| 15m and 1h/4h breaks, early breaks of 15m-4h lines, wedges / triangles | too few alerts with quiet controls at the same clock time (15m after news: 72.7 / 66.7% on 11 / 3) | | | |
+
+- **Better after news: no.** No cell passes.
+- **Worse before news: one cell.**
+  - 1m breaks in the hour BEFORE a high or critical release win 4-6 points less than on quiet
+    days, in both halves (p = 0.005).
+  - By market: gold −5.8 points, BTC −6.8, USD/JPY +7.6 (only 56 alerts).
+  - By timing: about the same 0-15 and 30-60 minutes ahead.
+  - It does not count as a pass:
+    - it is one of 14 cells, and only 2 are negative in both halves where chance gives 3.5;
+    - in LATER (2025-26) the gap is 0.0 points (49.2% vs 49.2%, 234 alerts).
+  - The rule fixed in advance makes it a **LEAD**.
+- **After costs nothing pays, near news or away from it.**
+  - The 1m alerts lose 0.3-0.5R a trade: a 1m ATR is small next to the spread.
+  - The 5m-4h alerts lose 0.03-0.23R.
+
+**T1 Q2 — in tandem with the surprise?** MAIN, releases with \|z\| >= 1:
+
+| pool | agree with the surprise | disagree | the surprise alone (news metronome) | p |
+|---|---|---|---|---|
+| 1m alerts (S2 + S4) | 57.8 / 62.2% (45 / 45) | 46.7 / 50.0% (30 / 30) | 53.3 / 54.2% | 0.08 against disagree; 0.17 against the surprise alone |
+| 5m-4h alerts | 41.5 / 63.2% (41 / 38) | 57.1 / 58.8% (14 / 17) | 52.1 / 56.1% | 0.74 / 0.64 |
+
+- **No pass.**
+- **A lead:** 1m alerts that agree with the surprise win about 60%, against about 48% for those
+  that disagree, in both halves. But:
+  - p = 0.08 is short of the 0.05 fixed in advance;
+  - against the surprise alone they are only 5-8 points better (p = 0.17);
+  - after costs they still lose 0.04-0.09R a trade (0.15R without the best 5).
+
+**T1 Q3 — do the alerts beat random timing at all?** Reported: each alert's race against the same
+race at the same New York time on random quiet days after it.
+- 1m breaks: −0.4 points; 5m breaks: +0.4.
+- 15m breaks: +5.1; early breaks of 15m-4h lines: +5.2.
+- Wedges / triangles: +2.5; 1h/4h breaks: −0.7.
+- The 15m breaks and the early breaks of coarse lines are the only alerts with a visible edge over
+  random timing, which matches the earlier "4h early break" lead.
+
+**T2 — the straddle, on gold's real ticks** (2015-2026; 2,175 of 2,179 release hours whole). R a
+fill, train / forward:
+
+| distance / exit | critical (fills) | high + critical (fills) |
+|---|---|---|
+| ±0.03 DATR, out after 1 min | −0.24 / −0.28 (386 / 387) | −0.27 / −0.29 (1,097 / 1,098) |
+| ±0.03 DATR, 5 min | −0.14 / −0.34 | −0.18 / −0.30 |
+| the hour-before range, 1 min | −0.07 / −0.11 (297 / 297) | −0.06 / −0.11 |
+| the hour-before range, 5 min | −0.03 / −0.11 | −0.01 / −0.11 |
+
+- **0 of 8 cells pass.**
+- **On 1m candles the same straddle looks good.** Filled exactly at the level:
+  - gold +0.27R a fill on critical releases;
+  - USD/JPY +0.63R (no ticks to check it).
+- **That is an illusion of perfect fills.** On gold's ticks the same trades lose 0.28R: in the
+  first seconds the spread is about $1.31 and price jumps past the order before it fills.
+- **About half the tight straddles on critical releases filled in the minute BEFORE the number**,
+  on the pre-release moves of 1.3. They were then stopped out on both sides 37-63% of the time.
+- **The quiet-day metronome on 1m:** fills 19-84%, R −0.01 to −0.20.
+
+**T3 — the first candle's break:**
+- **0 of 12 cells.** Every cell loses in train (−0.03 to −0.19R) and is about zero or negative
+  forward (−0.001 to −0.09R).
+- LATER is the same.
+- The quiet-day placebo loses more, but only because a quiet 5 minutes is so narrow that costs
+  dominate.
+
+**Rule 1 (gold's candles shuffled within each day):** On gold's candles shuffled within each day (2 seeds), no cell passes (0 better, 0 worse, 0 in tandem). The largest gap is 1.5-1.6 points, against 5.9 on the real candles; the 1m before-news cell is −0.8 / −1.3 points shuffled against −5.9 real. The screen does not manufacture passes, so the verdicts stand.
+
+**Verdicts (each by the rule fixed in advance):**
+
+| test | verdict |
+|---|---|
+| T1: alerts better after news | **FAIL** |
+| T1: alerts worse before news | **LEAD**: 1m breaks in the hour before a release, 4-6 points fewer wins in 2019-25; 0 in 2025-26 |
+| T1: in tandem with the surprise | **FAIL**; a lead: 1m alerts agreeing with the surprise, p = 0.08 |
+| T2: the straddle | **FAIL**: real fills lose; the candle test is an illusion |
+| T3: the first-candle break | **FAIL** |
+
+**What it means for the alerts:**
+- News does not make the alert emails more reliable.
+- A 1m break alert in the hour before a high or critical release deserves less trust, not more.
+  That is a lead, not a rule.
+- An alert agreeing with the surprise is a small lead, to watch on the live record
+  (`experiments/news_technicals_live.py`).
+- None of it makes the alerts a trade after costs.
