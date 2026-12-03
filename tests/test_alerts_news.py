@@ -587,6 +587,114 @@ def test_a_failing_source_hands_over_to_the_next_and_a_release_goes_once(tmp_pat
     assert len(r.news.asked) == 2 and len(r.mail.sent) == 1
 
 
+# ── the re-ask: the main feed FAILED at a release (quant/alerts/news.py REASK_AFTER) ────────────
+HL2 = dict(HL, headlines=("financialjuice", "financialjuice_telegram"))
+TG_CPI = hl("2026-10-14 12:30:41", "‼ BREAKING: US CPI ACTUAL 0.5% (FORECAST 0.3%) $MACRO|FJ")
+TIMED_OUT = TimeoutError("FinancialJuice: read timed out")
+
+
+@pytest.mark.parametrize("every", [0, 5])
+def test_when_the_main_feed_fails_at_a_release_the_backup_is_asked_again_30_s_on(tmp_path, every):
+    # 25 Nov 2026 13:30 (PCE + GDP), replayed on CPI: FinancialJuice's feed timed out at the
+    # release, its Telegram copy had nothing yet (it types the same lines ~36 s later), and the
+    # email waited for the next minute's look -- 80 s. Now the copy is asked once more 30 s on, in
+    # the same tick, and the result goes then. The feed itself is not asked twice: one a minute
+    r = Rig(tmp_path, events=calendar(rel("2026-10-14 12:30")), news_cfg=HL2,
+            delivery=dict(every_minutes=every) if every else None,
+            lines={"financialjuice": TIMED_OUT}, then={"financialjuice_telegram": [TG_CPI]})
+    r.tick("2026-10-14 12:00")
+    n = len(r.mail.sent)
+    rep = r.tick("2026-10-14 12:30:20")
+    assert r.news.asked == ["financialjuice", "financialjuice_telegram", "financialjuice_telegram"]
+    assert r.news.agains == [(at("2026-10-14 12:30:50"), at("2026-10-14 12:31:05"),
+                              ("financialjuice_telegram",))]
+    assert "read timed out" in rep.errors["news headlines financialjuice"]
+    assert len(r.mail.sent) == n + 1
+    assert ("+41 s  FinancialJuice (Telegram): US CPI ACTUAL 0.5% (FORECAST 0.3%)"
+            in r.mail.sent[-1][1])
+    (row,) = r.rows(tf="headline")
+    assert row["status"] == "sent" and row["created"] == "2026-10-14T12:30:50+00:00"
+    r.tick("2026-10-14 12:31:20")                    # answered: nothing asked, nothing sent
+    assert len(r.news.asked) == 3 and len(r.mail.sent) == n + 1
+
+
+def test_the_re_ask_sends_only_the_instant_result_and_leaves_the_boundary_to_its_tick(tmp_path):
+    # on the 5-minute clock the 12:30 boundary's email is due from 12:31:30 (settle 90 s). A
+    # re-ask at 12:31:50 sends its instant result but must not spend that boundary: the 12:32:20
+    # tick, whose bars are the boundary's, does
+    from quant.alerts.store import iso
+    r = Rig(tmp_path, events=calendar(rel("2026-10-14 12:30")), news_cfg=HL2,
+            delivery=dict(every_minutes=5), lines={"financialjuice": []})
+    r.tick("2026-10-14 12:00")
+    r.tick("2026-10-14 12:30:20")                    # the feed answered, nothing yet: no re-ask
+    assert r.news.agains == []
+    r.news.lines = {"financialjuice": TIMED_OUT}
+    r.news.then = {"financialjuice_telegram": [TG_CPI]}
+    n = len(r.mail.sent)
+    r.tick("2026-10-14 12:31:20")
+    assert r.news.agains[0][0] == at("2026-10-14 12:31:50") and len(r.mail.sent) == n + 1
+    slot = iso(at("2026-10-14 12:30"))
+    assert r.state.get("email_slot") != slot
+    r.tick("2026-10-14 12:32:20")
+    assert r.state.get("email_slot") == slot
+
+
+@pytest.mark.parametrize("case", ["main answered", "backup had it", "single source", "too late"])
+def test_the_backup_is_asked_again_only_when_the_main_feed_failed_and_nothing_answered(
+        tmp_path, case):
+    lines = {"main answered": {"financialjuice": [],
+                               "financialjuice_telegram": IOError("Telegram: HTTP 502")},
+             "backup had it": {"financialjuice": TIMED_OUT, "financialjuice_telegram": [TG_CPI]},
+             "single source": {"financialjuice": TIMED_OUT},
+             "too late": {"financialjuice": TIMED_OUT}}[case]
+    cfg = dict(HL2, headlines=("financialjuice",)) if case == "single source" else HL2
+    r = Rig(tmp_path, events=calendar(rel("2026-10-14 12:30")), news_cfg=cfg, lines=lines,
+            then={"financialjuice_telegram": [TG_CPI]}, again_ok=case != "too late")
+    r.tick("2026-10-14 12:00")
+    n = len(r.mail.sent)
+    r.tick("2026-10-14 12:31:20")
+    if case == "too late":                           # the tick ran long: the next look asks
+        assert r.news.agains == [(at("2026-10-14 12:31:50"), at("2026-10-14 12:32:05"),
+                                  ("financialjuice_telegram",))]
+    else:
+        assert r.news.agains == []
+    assert r.news.asked == (["financialjuice"] if case == "single source"
+                            else ["financialjuice", "financialjuice_telegram"])
+    assert len(r.mail.sent) == n + (case == "backup had it")
+
+
+def test_the_re_ask_waits_for_its_time_and_downloads_only_the_sources_it_names(
+        tmp_path, monkeypatch):
+    import requests
+    from quant.alerts import feeds
+    from quant.alerts.news import LiveNews
+    s, calls = _flaky_session([requests.exceptions.ReadTimeout("timed out"), (200, _RSS),
+                               (200, _RSS), (200, _RSS)])
+    monkeypatch.setattr(feeds, "session", lambda: s)
+    n = LiveNews(tmp_path / "news")
+    waits, clock = [], [at("2026-10-14 12:30:33")]
+    n._now, n._sleep = (lambda: clock[0]), waits.append
+    with pytest.raises(requests.exceptions.Timeout):
+        n.headlines("financialjuice_telegram")
+    n.headlines("financialjuice")
+    assert len(calls) == 2
+    at_, latest = at("2026-10-14 12:30:50"), at("2026-10-14 12:31:05")
+    assert n.again(at_, latest, ["financialjuice"]) is True and waits == [17.0]
+    n.headlines("financialjuice")                    # downloaded once more ...
+    assert len(calls) == 3
+    with pytest.raises(requests.exceptions.Timeout):
+        n.headlines("financialjuice_telegram")       # ... but not a source it did not name
+    assert len(calls) == 3
+    clock[0] = at("2026-10-14 12:31:06")             # past the latest: no wait, nothing dropped
+    assert n.again(at_, latest, ["financialjuice"]) is False and waits == [17.0]
+    n.headlines("financialjuice")
+    assert len(calls) == 3
+    clock[0] = at("2026-10-14 12:30:55")             # past its time, before the latest: no wait
+    assert n.again(at_, latest, ["financialjuice"]) is True and waits == [17.0]
+    n.headlines("financialjuice")
+    assert len(calls) == 4
+
+
 def test_only_a_covered_release_in_its_window_with_words_is_asked_about(tmp_path):
     ev = calendar(rel("2026-10-14 12:30", "German Ifo Business Climate", cur="EUR"),  # no words
                   rel("2026-10-14 12:30", "Cash Rate", cur="AUD"),                    # not covered
@@ -665,7 +773,8 @@ def test_the_trendlines_config_takes_headline_results_instantly():
     from pathlib import Path
     from quant.news.headlines import DEFAULT_ORDER
     cfg = load_config(Path(__file__).resolve().parents[1] / "alerts" / "alerts_config_trendlines.py")
-    assert cfg.news.headlines == DEFAULT_ORDER and cfg.news.instant is True
+    assert cfg.news.headlines == DEFAULT_ORDER == ("financialjuice", "financialjuice_telegram")
+    assert cfg.news.instant is True                  # Walter Bloomberg dropped, 2 Dec 2026
     assert cfg.news.breaking == ("financialjuice", "financialjuice_telegram")
 
 

@@ -367,7 +367,7 @@ Economic-calendar notices, driven by the clock rather than by candles: the week 
 | `remind_before` | {level: minutes before}, e.g. {'critical': (60, 15), 'high': (15,)} |
 | `results` | lowest level whose actual-vs-forecast is emailed (needs JBLANKED_API_KEY); None = off |
 | `warn_alerts` | a candle alert within this many minutes of high news says so; 0 = off |
-| `headlines` | the result from news headlines, in order of trust: ('financialjuice', 'financialjuice_telegram', 'walterbloomberg') -- the next is asked when one fails or has nothing yet; None = off |
+| `headlines` | the result from news headlines, in order of trust: ('financialjuice', 'financialjuice_telegram') -- the next is asked when one fails or has nothing yet, and the backups once more 30 s later when the first FAILED; 'walterbloomberg' is accepted but its page shows no headlines; None = off |
 | `instant` | True = reminders, results and moves go at once, not at the next email boundary |
 | `breaking` | critical news NOT on the calendar, from these sources in order of trust: ('financialjuice', 'financialjuice_telegram'); a TOP line goes at once, a BREAKING line only when an alert market moves sharply; None = off |
 

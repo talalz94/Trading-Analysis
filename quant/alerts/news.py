@@ -13,11 +13,13 @@ What it sends (each switchable in the NEWS block of alerts/alerts_config.py):
                 once JBlanked has the number (needs JBLANKED_API_KEY; polled every 5 minutes, and
                 only while a covered release is waiting for its number).
   headlines     the result as the squawk feeds TYPE it, seconds after the release
-                (quant/news/headlines.py): FinancialJuice's feed first, its Telegram channel and
-                Walter Bloomberg's when the feed fails or has nothing yet, the first lines quoted
-                word for word with their source. Asked every tick inside the release's window
-                (10 min; 2 h for the BOJ), once per release. A US number from the agencies that
-                the headline already printed is not mailed again; one that differs is.
+                (quant/news/headlines.py): FinancialJuice's feed first, its Telegram channel when
+                the feed fails or has nothing yet, the first lines quoted word for word with their
+                source. Asked every tick inside the release's window (10 min; 2 h for the BOJ),
+                once per release. When the feed itself FAILED and the channel had nothing yet, the
+                channel is asked once more 30 s later in the same tick (REASK_AFTER). A US number
+                from the agencies that the headline already printed is not mailed again; one that
+                differs is.
   breaking      critical news that is NOT on the calendar (quant/news/headlines.py): a TOP line
                 (an ordered departure, an embassy closed, an emergency central-bank move,
                 intervention, war declared) goes at once; a BREAKING line (attacks on Gulf
@@ -77,6 +79,15 @@ BREAKING_SEEN = pd.Timedelta(hours=3)          # how long a line's id is remembe
 HEADLINE_LINES = 3                       # lines quoted per release moment, at least: one per
 HEADLINE_MAX = 5                         # release first, then the next (on GDP day FinancialJuice
                                          # led with PCE); at most 5 (H.pick_lines)
+# When the MAIN headline source FAILED inside a release's window and no backup had the line, the
+# backups are asked once more this long after the tick began, in the same tick -- not the main
+# source: FinancialJuice refuses a second download within a minute (HTTP 429). 25 Nov 2026 13:30
+# (PCE + GDP): its feed timed out at 13:30:24, the Telegram copy (which types the same lines ~36 s
+# later) had nothing yet, and the email waited for the 13:31:20 look -- 80 s. Asked again at
+# 13:30:50, it would have gone at ~50 s. Skipped when the clock is already past REASK_LATEST: the
+# next tick is near and asks anyway.
+REASK_AFTER = pd.Timedelta(seconds=30)
+REASK_LATEST = pd.Timedelta(seconds=45)
 
 
 # ══ CONFIG ═══════════════════════════════════════════════════════════════════════════════════
@@ -106,8 +117,9 @@ SETTINGS = {
     "results": "lowest level whose actual-vs-forecast is emailed (needs JBLANKED_API_KEY); None = off",
     "warn_alerts": "a candle alert within this many minutes of high news says so; 0 = off",
     "headlines": "the result from news headlines, in order of trust: ('financialjuice', "
-                 "'financialjuice_telegram', 'walterbloomberg') -- the next is asked when one "
-                 "fails or has nothing yet; None = off",
+                 "'financialjuice_telegram') -- the next is asked when one fails or has nothing "
+                 "yet, and the backups once more 30 s later when the first FAILED; "
+                 "'walterbloomberg' is accepted but its page shows no headlines; None = off",
     "instant": "True = reminders, results and moves go at once, not at the next email boundary",
     "breaking": "critical news NOT on the calendar, from these sources in order of trust: "
                 "('financialjuice', 'financialjuice_telegram'); a TOP line goes at once, a BREAKING "
@@ -204,6 +216,9 @@ class LiveNews:
         self._lines: Dict[str, object] = {}    # this tick's headlines per source (or its error)
         self.archive = self.store.root / "headlines.sqlite"   # every line read, for later study
         self._archive_warned = False
+        import time
+        self._now = lambda: pd.Timestamp.now(tz="UTC")   # the clock and the wait of again();
+        self._sleep = time.sleep                         # tests replace them
 
     def refresh(self, now) -> Dict[str, str]:
         from quant.news import update
@@ -308,6 +323,21 @@ class LiveNews:
             raise got
         return got
 
+    def again(self, at, latest, names) -> bool:
+        """The headline re-ask (REASK_AFTER): wait until `at`, then let each source in `names` be
+        downloaded once more this tick -- only those: the main source's failure stays as it was,
+        since it refuses a second download within a minute. False, without waiting, when the
+        clock is already past `latest`."""
+        now = self._now()
+        if now > latest:
+            return False
+        wait = (at - now).total_seconds()
+        if wait > 0:
+            self._sleep(wait)
+        for name in names:
+            self._lines.pop(name, None)
+        return True
+
     def results_available(self) -> bool:
         """US numbers need the FRED key (it holds the history the live numbers are checked
         against); JBlanked counts only when its key has credits."""
@@ -343,9 +373,12 @@ class FakeNews:
     """A calendar for tests: fixed events, a fixed coverage end, and a record of every poll."""
 
     def __init__(self, events: pd.DataFrame, covered_until=None, results=True, fresh=True,
-                 age=pd.Timedelta(0), unresolvable=(), lines=None):
+                 age=pd.Timedelta(0), unresolvable=(), lines=None, then=None, again_ok=True):
         self.ev = events
         self.lines = dict(lines or {})     # headline source -> its lines, or an Exception to raise
+        self.then = dict(then or {})       # ... what those sources say once asked again()
+        self.again_ok = again_ok           # False: the re-ask comes too late in the minute
+        self.agains = []                   # every again() as (at, latest, names)
         self.asked = []                    # every headline source asked, in order
         self.unresolvable = set(unresolvable)
         self.pending = []
@@ -373,6 +406,12 @@ class FakeNews:
         if isinstance(v, Exception):
             raise v
         return v
+
+    def again(self, at, latest, names):
+        self.agains.append((at, latest, tuple(names)))
+        if self.again_ok:
+            self.lines.update(self.then)
+        return self.again_ok
 
     def results_available(self):
         return self.results
@@ -588,17 +627,24 @@ def _headline_results(nc, state, news, now, report, timed, pri):
     if not due:
         return
 
-    def ask_then_send():
+    def unanswered():
         # the official results run between the queueing and this: one that went this very tick
-        # leaves nothing for a headline to add
-        left = [d for d in due if not state.find_event(ALERT, d[1], "result", d[0], "result")]
-        for name in nc.headlines:
+        # leaves nothing for a headline to add (and a re-ask nothing for a headline that went)
+        return [d for d in due if not state.find_event(ALERT, d[1], "result", d[0], "result")
+                and not state.find_event(ALERT, d[1], "headline", d[0], "result")]
+
+    def ask(names, left, when):
+        """Ask `names` in order, each next one only for the releases the last could not answer.
+        -> (the releases still unanswered, did the FIRST of `names` fail?)"""
+        failed = False
+        for k, name in enumerate(names):
             if not left:
                 break
             try:
                 got = news.headlines(name)
             except Exception as e:                  # the next source is asked instead
                 report.errors[f"news headlines {name}"] = f"{type(e).__name__}: {e}"
+                failed = failed or k == 0
                 continue
             label, rest = H.SOURCES[name].label, []
             for t, cur, g, (words, since, until) in left:
@@ -611,10 +657,26 @@ def _headline_results(nc, state, news, now, report, timed, pri):
                                after_s=(x["at"] - t).total_seconds()) for x in picked]
                 items = [_item(e) for e in g.to_dict("records")]
                 report.events += _add(state, tf="headline", market=cur, bar_time=t,
-                                      what="result", priority=pri, now=now,
-                                      notice=_render("headline", items, nc.timezone, now,
+                                      what="result", priority=pri, now=when,
+                                      notice=_render("headline", items, nc.timezone, when,
                                                      lines=quoted))
             left = rest
+        return left, failed
+
+    def ask_then_send():
+        left, failed = ask(nc.headlines, unanswered(), now)
+        if left and failed and len(nc.headlines) > 1:
+            # the MAIN source failed and no backup had the line yet: tick() asks the backups once
+            # more REASK_AFTER on, in this same tick -- never the main source (one a minute)
+            def reask(at):
+                import logging
+                before = unanswered()
+                still, _ = ask(nc.headlines[1:], before, at)
+                logging.getLogger("quant.alerts").info(
+                    "news headlines: %s failed; %s asked again at %s, %d of %d found",
+                    nc.headlines[0], ", ".join(nc.headlines[1:]), at.strftime("%H:%M:%S"),
+                    len(before) - len(still), len(before))
+            report.again.append(reask)
     report.after.append(ask_then_send)
 
 

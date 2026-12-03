@@ -782,7 +782,9 @@ quant/
 │   ├── headlines.py     #   THE FIRST WORD ON A RELEASE, from free squawk feeds: SOURCES
 │   │                    #     financialjuice (RSS: 9/9 critical, 0-8 s, 99.1% up, longest outage
 │   │                    #     7 min) / financialjuice_telegram (same desk, ~40 s later) /
-│   │                    #     walterbloomberg (independent, 6/11, US+Europe only). parse_rss /
+│   │                    #     walterbloomberg (independent, 6/11, US+Europe only; out of
+│   │                    #     DEFAULT_ORDER since 2 Dec 2026: from the server its page holds no
+│   │                    #     headlines, 1 download in 15 had lines). parse_rss /
 │   │                    #     parse_telegram (BYTES in; the probe imports them: one copy),
 │   │                    #     RELEASE_WORDS + release_words + window() (from the critical report:
 │   │                    #     30 s before to 10 min after, the BOJ 2 h; no rule = no headline),
@@ -991,6 +993,14 @@ quant/
     │                    #     66 of its Telegram copy's, 6-23 Nov) is asked once more at once, on a fresh
     │                    #     connection (log: `asked once more`); never after a timeout, ConnectTimeout
     │                    #     included (it is a ConnectionError too), so the next source is not kept waiting
+    │                    #     THE RE-ASK (2 Dec 2026): when the MAIN headline source FAILED inside a release
+    │                    #     window and no backup had the line, the backups (never the main source: FJ
+    │                    #     refuses a 2nd download within a minute) are asked once more REASK_AFTER (30 s)
+    │                    #     after the tick began, in the same tick: report.again -> tick() calls
+    │                    #     news.again(at, now + REASK_LATEST, backups) (LiveNews sleeps, then forgets
+    │                    #     only those sources' cached downloads; False past 45 s) and delivers at `at`,
+    │                    #     instant events only on a clock. 25 Nov PCE + GDP: feed timed out 13:30:24,
+    │                    #     Telegram empty -> 80 s; now ~50 s. Walter Bloomberg dropped from the config
     ├── show.py          #   `python -m quant.alerts show <ref>`: every email row carries a ref
     │                    #     (market.tf.CLOSEyyyymmddHHMM.alert-slug); show re-fetches the candles,
     │                    #     re-runs the alert on the window the monitor judged (on a clock, from
@@ -2061,6 +2071,18 @@ THE TWO SERVER FIXES (`test_alerts.py`, `test_alerts_news.py`, 29 Nov):
 - a ReadTimeout or a ConnectTimeout is not asked again in the same tick.
 
 7 mutants, all caught.
+
+THE RE-ASK (`test_alerts_news.py`, 2 Dec):
+- the main feed timing out at a release, with the Telegram copy empty, has the copy asked once
+  more at 12:30:50 in the same tick (never the feed again), and the result goes then, with or
+  without the 5-minute clock; nothing is asked or sent the next minute;
+- on the clock the re-ask sends only the instant result and leaves the boundary to its own tick;
+- no re-ask when the feed answered (a backup failing does not count), when a backup had the
+  line, with a single source, or when the tick ran past 45 s;
+- LiveNews waits until the re-ask's time (never a negative wait), downloads again only the
+  sources it names (the feed's failure stays as it was), and does nothing past the latest.
+
+10 mutants, all caught.
 
 NEWS EFFECTS (`test_news_effects.py`, 30 Nov):
 - the base is the close of the 5m candle ending at the release (a minute off the grid rounds

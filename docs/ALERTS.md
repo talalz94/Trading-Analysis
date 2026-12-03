@@ -550,9 +550,10 @@ NEWS = dict(
   JBlanked's paid credits. Without either key the rest still works.
 - **Headline results** (`headlines=(...)`) need no key and cover every currency. The first lines
   FinancialJuice types about a release, seconds after it, are quoted word for word with their
-  source; its Telegram channel and Walter Bloomberg are asked when the feed fails or has nothing
-  yet. A US number the headline already printed is not mailed again. Measurements and rules:
-  [NEWS.md](NEWS.md), "Headline results".
+  source; its Telegram channel is asked when the feed fails or has nothing yet, and once more
+  30 s later when the feed FAILED at a release (Walter Bloomberg was dropped on 2 Dec 2026: its
+  page shows no headlines from the server). A US number the headline already printed is not
+  mailed again. Measurements and rules: [NEWS.md](NEWS.md), "Headline results".
 - **`instant=True`**: reminders, results and moves go the moment they are found, not with the
   next 5-minute email.
 - **Breaking news** (`breaking=(...)`) is critical news that is NOT on the calendar.

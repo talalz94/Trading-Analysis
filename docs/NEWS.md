@@ -285,9 +285,11 @@ riding the next `DELIVERY every_minutes` email (90 s after each 5-minute boundar
 
 ### Headline results
 
-`headlines=("financialjuice", "financialjuice_telegram", "walterbloomberg")` -- a release's result
-as the squawk desks type it, in `quant/news/headlines.py`. Chosen on the server's own record of
-20 Oct - 1 Nov 2026 (9 critical releases, UK CPI and the 21 Oct Gulf story):
+`headlines=("financialjuice", "financialjuice_telegram")` -- a release's result as the squawk
+desks type it, in `quant/news/headlines.py`. Walter Bloomberg was the third source until 2 Dec
+2026, when it was dropped: from the server its page answers but holds no headlines (1 download in
+15 had lines, 6 Nov - 2 Dec). Chosen on the server's own record of 20 Oct - 1 Nov 2026 (9 critical
+releases, UK CPI and the 21 Oct Gulf story):
 
 | source | had | how soon (its own clock) | notes |
 |---|---|---|---|
@@ -369,6 +371,18 @@ How it behaves:
   `asked once more`. A download that timed out is not asked again: its wait is already spent, and
   the next source is asked instead. Nothing was lost before the fix (the longest stretch with no
   answer was 2.5 minutes, and a line stays usable for 15), it only cost the odd minute.
+- **A failed feed at a release: the Telegram copy is asked again 30 s later** (since 2 Dec 2026,
+  `REASK_AFTER` in `quant/alerts/news.py`). 25 Nov 2026, 13:30 UTC, PCE + GDP: FinancialJuice
+  typed the number 5 s after the release, but our download timed out at 13:30:24; the Telegram
+  copy (which types the same lines ~36 s later) had nothing yet at 13:30:32, Walter Bloomberg's
+  page held no headlines, and the email waited for the 13:31:20 look: 80 s. Now, when the FEED
+  itself failed and no backup had the line, the backups are asked once more 30 s after the tick
+  began, in the same tick, and what they bring goes at once (~50 s). The feed is not asked twice:
+  it refuses a second download within a minute. On the 5-minute clock only the instant result
+  goes then; the boundary's email stays with its own tick. Skipped when the tick has already run
+  past 45 s: the next look is near. The log says `asked again at ..., N of M found`. A feed that
+  answered but has no line yet (the 18 Nov FOMC minutes: typed 2 s after our look) still waits
+  for the next minute.
 - **No backlog:** a line older than 15 minutes when first seen (a first look, an outage) is not
   sent.
 - **Limits:** one alert per story an hour, and at most 8 a day; the rest are recorded as skipped.
@@ -396,8 +410,10 @@ breaking-news rules would have sent with other settings.
   - one row per download: whether it worked, the HTTP answer, how long it took, and the error if
     it failed.
 - **Which sources:** FinancialJuice's feed every minute, because the breaking news reads it every
-  tick. Its Telegram channel and Walter Bloomberg only when they were asked, which is when the
-  source before them failed.
+  tick. Its Telegram channel (and, until 2 Dec 2026, Walter Bloomberg) only when it was asked,
+  which is when the source before it failed or had nothing yet. So a backup's "seen" time and its
+  gaps measure how rarely it is asked, not the channel: by its own clock the Telegram copy is
+  ~36 s behind the feed.
 - **A source's first download** holds its backlog, the ~10 hours already on the page. Those lines
   are kept but marked `backlog = 1`: the minute they were first seen says nothing about how fast
   they came.

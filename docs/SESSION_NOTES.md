@@ -3762,3 +3762,26 @@ instant").
   §8 of nb26_config.py (appended, the user's lines untouched) = TF 5m, DAYS 5, CHART_END / CHART_TRADE,
   LINE/FVG/SR_TFS 5m-4h, the alerts' strict TRENDLINE, news strip, rewind; the last cell opens it with
   open_in_browser. 15 s to load the lab, ~18 s to build the chart (5m, 5 days, four timeframes).
+- **2-3 Dec: SERVER UPDATED + THE HEADLINE RE-ASK** (the user: "yes give me the deployment steps";
+  then "make the faster re-ask change, and drop Walter Bloomberg").
+  - Deployed ee5026b on 2 Dec ~05:07 UTC (the 29 Nov fixes: a dropped news connection asked once
+    more; an empty later Dukascopy page keeps the bars), then a reboot for Ubuntu's updates at
+    05:23 (`sudo reboot` was refused once with "I'm sorry ... I'm afraid I can't do that"; the
+    machine restarted cleanly anyway). After a restart FinancialJuice can answer ONE 429: the
+    first tick ran 12 s and the next came 5 s later.
+  - The headline report on the server's archive (6 Nov - 2 Dec, critical + high): FinancialJuice
+    first on 15 of 15 (median 4 s, seen ~25 s); every covered release got its email, 7 at ~20 s,
+    the FOMC minutes at 80 s (typed 2 s after our look), PCE + GDP at 80 s, BOJ Ueda at 800 s (the
+    first line came 12.5 min in). The backups' "30 min late" and gaps are how rarely they are
+    ASKED (only when the feed fails); by its own clock the Telegram copy is ~36 s behind.
+  - 25 Nov PCE + GDP, read from the archive's polls: 13:30:24 FJ ReadTimeout, 13:30:32 Telegram
+    RemoteDisconnected, 13:30:33 Walter Bloomberg 200 "the page holds no headlines", 13:31:20 FJ
+    ok. The 29 Nov fix would not have saved it (a timeout is not asked again; the copy lags).
+  - THE RE-ASK (quant/alerts/news.py REASK_AFTER / REASK_LATEST, engine.tick report.again): when the
+    MAIN source failed in a release window and no backup had the line, the backups are asked once
+    more 30 s after the tick began, in the same tick, and the result goes then (~50 s instead of
+    80); never the main source (FJ: one download a minute), only instant events on the clock,
+    skipped past 45 s. Walter Bloomberg out of the trendlines config and DEFAULT_ORDER. 8 tests,
+    10 mutants. Live behaviour changes only when the feed fails at a release.
+  - The news + technicals study was started as its own session; it stopped at once on the
+    account's weekly usage limit (resets 4 Dec, 21:00 Pakistan time) and has done nothing yet.

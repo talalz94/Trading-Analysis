@@ -250,11 +250,12 @@ NEWS = dict(
                                                             #   medium (currencies above): 23 Oct's
                                                             #   13:45 flash PMIs broke Gold's line
     results="high",                    # actual vs forecast, and what it means for the currency
-    headlines=("financialjuice", "financialjuice_telegram", "walterbloomberg"),
+    headlines=("financialjuice", "financialjuice_telegram"),
     #   the result as the squawk feeds TYPE it, quoted word for word: FinancialJuice's feed first,
-    #   then its Telegram channel, then Walter Bloomberg -- each asked only when the one before
-    #   failed or has nothing yet. A US number the headline already printed is not mailed again.
-    #   None = off (the official numbers only)
+    #   then its Telegram channel -- asked only when the feed failed or has nothing yet, and once
+    #   more 30 s later when the feed FAILED. A US number the headline already printed is not
+    #   mailed again. None = off (the official numbers only). Walter Bloomberg was dropped on
+    #   2 Dec 2026: its page shows no headlines from the server
     instant=True,                      # reminders, results and moves go at once, not at the next
                                        #   5-minute email
     breaking=("financialjuice", "financialjuice_telegram"),

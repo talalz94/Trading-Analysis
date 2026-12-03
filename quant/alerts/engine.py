@@ -59,6 +59,7 @@ class TickReport:
     queued: int = 0
     sent: int = 0
     after: List[Callable] = field(default_factory=list)   # news work to run once candles are out
+    again: List[Callable] = field(default_factory=list)   # headline re-asks: fn(at), REASK_AFTER on
     seconds: float = 0.0                                  # how long the tick took, in the log
     pushed: int = 0                                       # push notifications sent (DELIVERY push)
 
@@ -397,6 +398,20 @@ def tick(cfg: AlertsConfig, state: State, notifier, feed, now=None, news=None,
     if every or report.after:
         # on a clock, ONE email per boundary: the results asked for above ride in it
         deliver(cfg, state, notifier, now, report, pusher=pusher)
+    if report.again:
+        # the MAIN headline source failed inside a release's window and no backup had the line:
+        # the backups once more, REASK_AFTER after this tick began (quant/alerts/news.py), and
+        # what they bring goes at once -- on a clock only the instant events, so the boundary's
+        # email stays with the tick it belongs to
+        from .news import REASK_AFTER, REASK_LATEST
+        at = now + REASK_AFTER
+        if news.again(at, now + REASK_LATEST, cfg.news.headlines[1:]):
+            for fn in report.again:
+                try:
+                    fn(at)
+                except Exception as e:
+                    report.errors["news results"] = f"{type(e).__name__}: {e}"
+            deliver(cfg, state, notifier, at, report, instant_only=bool(every), pusher=pusher)
     if cfg.news.on and hasattr(news, "background"):
         # the slow fetches nothing in this tick waits for -- after the candle emails are out
         try:

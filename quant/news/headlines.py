@@ -59,7 +59,9 @@ SOURCES: Dict[str, Source] = {s.name: s for s in (
            "FinancialJuice (Telegram)"),
     Source("walterbloomberg", "telegram", "https://t.me/s/WalterBloomberg", "Walter Bloomberg"),
 )}
-DEFAULT_ORDER = ("financialjuice", "financialjuice_telegram", "walterbloomberg")
+# Walter Bloomberg is out of the default (2 Dec 2026): from the server its public page answers but
+# holds no headlines -- 1 download in 15 had lines, 6 Nov - 2 Dec. Still a valid name to ask.
+DEFAULT_ORDER = ("financialjuice", "financialjuice_telegram")
 
 # How long around its scheduled time a line still counts for a release: from 30 s BEFORE (a
 # source's clock runs a little ahead) to 10 minutes after, unless its rule gives more minutes.
